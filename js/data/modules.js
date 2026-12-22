@@ -52,6 +52,9 @@ export const MIXED_SESSION_PHASE = 9;
 const x = (module, section, slug, title, description, { tunings = 'standard', phase, instruments = GUITAR }) =>
   Object.freeze({ id: `${module}.${section}.${slug}`, module, section, slug, title, description, tunings, phase, instruments });
 
+/** La Fase 6 se hace en dos partes (6A y 6B): lo de la 6B queda como «Próximamente» hasta entonces. */
+const PHASE_6B = 6.1;
+
 export const PLANNED_EXERCISES = Object.freeze([
   x('notas', 'teoria', 'que-nota', '¿Qué nota es?', 'Se ilumina un traste y respondes qué nota es.', { tunings: 'any', phase: 2, instruments: GUITAR_AND_BASS }),
   x('notas', 'teoria', 'encuentrala', 'Encuéntrala', 'Te piden una nota en una cuerda y la tocas en el mástil.', { tunings: 'any', phase: 2, instruments: GUITAR_AND_BASS }),
@@ -85,6 +88,16 @@ export const PLANNED_EXERCISES = Object.freeze([
   x('tonalidad', 'teoria', 'completa-progresion', 'Completa la progresión', 'A una progresión por grados le falta un acorde y eliges cuál va.', { phase: 5, instruments: GUITAR_AND_BASS }),
   x('tonalidad', 'practica', 'escala', 'Escala con metrónomo', 'Tocas la escala mayor en una posición, subiendo y bajando, con tablatura y metrónomo.', { phase: 5 }),
   x('tonalidad', 'practica', 'progresion', 'Progresión de la tonalidad', 'Tocas una progresión por grados en una tonalidad, con metrónomo.', { phase: 5 }),
+  // Blues (Fase 6): solo guitarra y afinación estándar. Los de Práctica llegan en la 6B.
+  x('blues', 'teoria', 'que-acorde', '¿Qué acorde va en el compás?', 'Ves la cuadrícula del blues de 12 compases y eliges el acorde de un compás.', { phase: 6 }),
+  x('blues', 'teoria', 'es-de-la-escala', '¿Es nota de la escala?', 'Ves un punto del mástil y decides si su nota es de la escala.', { phase: 6 }),
+  x('blues', 'teoria', 'completa-la-caja', 'Completa la caja', 'A una caja de la pentatónica le falta una nota y tocas dónde va.', { phase: 6 }),
+  x('blues', 'teoria', 'blue-note', '¿Dónde está la blue note?', 'Ves una caja de la pentatónica y tocas sus blue notes.', { phase: 6 }),
+  x('blues', 'practica', 'base', 'Base de blues', 'Suena una base de blues de 12 compases y tocas encima, con la cuadrícula a la vista.', { phase: PHASE_6B }),
+  x('blues', 'practica', 'improvisa', 'Improvisa sobre la base', 'Improvisas sobre la base con la caja elegida en el mástil.', { phase: PHASE_6B }),
+  x('blues', 'practica', 'notas-objetivo', 'Notas objetivo', 'Mientras suena la base, el mástil marca la fundamental del acorde que suena.', { phase: PHASE_6B }),
+  x('blues', 'practica', 'pregunta-respuesta', 'Pregunta-respuesta', 'La app toca un lick en un compás y tú lo repites en el siguiente.', { phase: PHASE_6B }),
+  x('blues', 'practica', 'licks-por-acorde', 'Licks por acorde', 'Cada compás enseña un lick que resuelve en el acorde que suena.', { phase: PHASE_6B }),
   x('calentamiento', 'practica', 'cromatico', 'Un dedo por traste', 'Recorres las 6 cuerdas con un dedo por traste, con tablatura y metrónomo, y el tempo sube solo.', { tunings: 'any', phase: 3, instruments: GUITAR_AND_BASS }),
 ]);
 
@@ -120,6 +133,6 @@ export function getPlannedExercise(section, slug, exerciseSlug) {
 }
 
 /** Última fase construida: lo de fases posteriores se muestra como "Próximamente". */
-export const BUILT_THROUGH_PHASE = 5;
+export const BUILT_THROUGH_PHASE = 6;
 
 export const isAvailable = (item) => item.phase <= BUILT_THROUGH_PHASE;

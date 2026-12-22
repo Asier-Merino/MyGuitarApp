@@ -15,12 +15,14 @@ import { EAR_THEORY_EXERCISES } from '../modules/ear/theory-exercises.js';
 import { EAR_PRACTICE_EXERCISES } from '../modules/ear/practice-exercises.js';
 import { KEYS_THEORY_EXERCISES } from '../modules/theory/theory-exercises.js';
 import { KEYS_PRACTICE_EXERCISES } from '../modules/theory/practice-exercises.js';
+import { BLUES_THEORY_EXERCISES } from '../modules/blues/theory-exercises.js';
 
 const DEFINITIONS = [
   ...NOTES_THEORY_EXERCISES, ...NOTES_PRACTICE_EXERCISES,
   ...CHORDS_THEORY_EXERCISES, ...CHORDS_PRACTICE_EXERCISES, ...WARMUP_EXERCISES,
   ...EAR_THEORY_EXERCISES, ...EAR_PRACTICE_EXERCISES,
   ...KEYS_THEORY_EXERCISES, ...KEYS_PRACTICE_EXERCISES,
+  ...BLUES_THEORY_EXERCISES,
 ];
 
 /**

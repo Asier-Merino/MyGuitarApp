@@ -117,6 +117,9 @@
 │   │   ├── tab.js             # tablatura: símbolos, texto plano, colocación, ritmo y curvas de altura
 │   │   ├── warmup.js          # calentamiento: ida y vuelta, araña y subida de tempo
 │   │   ├── ear.js             # oído: parejas de notas, intervalos, notas exactas y plan de lo que suena (Fase 4)
+│   │   ├── pentatonic.js     # cajas de la pentatónica, blue notes y deletreo de las escalas (Fase 6)
+│   │   ├── blues.js          # blues de 12 compases por grados (Fase 6)
+│   │   ├── licks.js          # nivel, notas, tablatura y cambio de tonalidad de los licks (Fase 6)
 │   │   └── keys.js            # tonalidades: escala deletreada, acordes de cada grado, intervalos con nombre y posición de la escala (Fase 5)
 │   ├── data/
 │   │   ├── modules.js         # secciones, módulos, niveles y ejercicios previstos
@@ -142,6 +145,7 @@
 │   │   ├── icons.js           # iconos SVG y logo
 │   │   ├── tuning-picker.js   # fila y panel para elegir afinación
 │   │   ├── concept-diagram.js # esquema de un concepto (mástil, acorde, pulsos) con leyenda
+│   │   ├── blues-grid.js      # cuadrícula del blues de 12 compases (Fase 6)
 │   │   ├── beats.js           # indicador y esquema de pulsos
 │   │   ├── confetti.js        # celebración
 │   │   └── components.js      # botón físico, cabecera, listas, selector de nivel, resumen de ronda
@@ -173,7 +177,7 @@
 │       ├── chords/            # common.js, theory-exercises.js, practice-exercises.js, reference-view.js
 │       ├── ear/               # Oído: common.js, theory-exercises.js, practice-exercises.js
 │       ├── theory/            # Escala y tonalidad: common.js, theory-exercises.js, practice-exercises.js, reference-view.js
-│       ├── blues/             # Blues y slide
+│       ├── blues/             # Blues y slide: common.js, theory-exercises.js, reference-view.js
 │       ├── caged/
 │       ├── warmup/            # Calentamiento (exercises.js)
 │       ├── tunings/           # pantalla Afinaciones
@@ -197,6 +201,8 @@
     ├── chords-exercises.test.js # ejercicios de Acordes y Calentamiento, y lo que dicen sus fichas
     ├── ear.test.js            # ejercicios de Oído, lo que suena y lo que dicen sus fichas (Fase 4)
     ├── keys.test.js           # las 12 tonalidades: escalas, acordes, intervalos y posición de la escala (Fase 5)
+    ├── licks.test.js          # reglas de los licks (5.5)
+    ├── blues-exercises.test.js # ejercicios de Teoría del blues y lo que dicen sus textos (Fase 6)
     ├── keys-exercises.test.js # ejercicios de Escala y tonalidad y lo que dicen sus fichas y su lección (Fase 5)
     ├── concepts.test.js
     ├── random.test.js
@@ -422,7 +428,7 @@ Con acordes de séptima de dominante (I7, IV7, V7):
 | *Quick change* | I · IV · I · I · IV · IV · I · I · V · IV · I · V |
 | Sin *turnaround* (Básico) | I · I · I · I · IV · IV · I · I · V · IV · I · I |
 
-- Tonalidades: **La** (A7 D7 E7) y **Mi** (E7 A7 B7) en Básico e Intermedio. Avanzado añade Sol, Do y Re.
+- Tonalidades: **La** (A7 D7 E7) en Básico; Intermedio añade **Mi** (E7 A7 B7) y Avanzado, Sol, Do y Re (la tabla de niveles de la Fase 6; corregido al empezar la fase).
 - **Test**: en La, compás 9 = Mi7, compás 5 = Re7, compás 12 (estándar) = Mi7.
 
 ### 5.5 Licks
@@ -433,12 +439,12 @@ Cada lick indica además:
 - `scale`: la escala a la que pertenecen todas sus notas.
 - `style`: **blues**, **rock** o **country** (al menos 3 licks de cada estilo):
   - **Blues y rock**: escala blues o pentatónica menor, sobre la caja 1. El rock, con más estiramientos y notas repetidas.
-  - **Country**: **pentatónica mayor** (en La: La Si Do♯ Mi Fa♯), con ligados y deslizamientos. Se tocan sobre el acorde mayor. La caja de la pentatónica mayor que se use se propone al usuario antes de fijarla.
+  - **Country**: **pentatónica mayor** (en La: La Si Do♯ Mi Fa♯), con ligados y deslizamientos. Se tocan sobre el acorde mayor. Caja: la de los trastes 2–5 en La (la caja 1 de la pentatónica menor bajada 3 trastes, es decir, la de Fa♯ menor; decidido en la Fase 6). Como la pentatónica mayor no tiene la 4ª, el acorde IV no puede ser su objetivo: los licks country resuelven en el I o el V.
 - `level`, según las técnicas que usa:
   - **Básico**: sin técnicas, o solo con deslizamiento.
   - **Intermedio**: con ligados (ascendentes y descendentes) y estiramientos de ½ o 1 tono.
   - **Avanzado**: con combinaciones (estirar y soltar, estiramiento previo).
-  - El vibrato no está asignado a ningún nivel: preguntar al usuario al empezar la Fase 6.
+  - El **vibrato** cuenta como **Intermedio** (decidido en la Fase 6).
 
 **Técnicas** (las de la tablatura, 6.7): **estiramientos** de ½ y 1 tono (sobre todo en las cuerdas 2 y 3), **ligados ascendentes y descendentes**, **deslizamientos** y **vibrato** en la nota final. Los licks de slide (Fase 7) usan sobre todo deslizamientos y vibrato, que es lo propio de la técnica.
 
@@ -736,7 +742,7 @@ Lista agrupada; cada opción en una fila con su control (selector de opciones o 
 - **Pausa** y **Ver posiciones**: botones grandes abajo, con el icono encima del texto (así caben en una línea "Ocultar posiciones" y los demás textos largos). En pausa se puede abrir el "?".
 - La consigna, la cuenta atrás y la guía van juntas, centradas en el hueco entre la cabecera y los botones.
 - Si la afinación no es la estándar, se ve la etiqueta "Afinación: …" bajo la cabecera.
-- En los ejercicios con **Duración** (6.6.6), la cabecera muestra el **tiempo restante** de la ronda (qué se muestra con "Sin límite" se propone al usuario en la Fase 6). Al acabarse, va al resumen de ronda (6.6.10).
+- En los ejercicios con **Duración** (6.6.6), la cabecera muestra el **tiempo restante** de la ronda (con "Sin límite", el tiempo que se lleva tocado, contando hacia arriba; decidido en la Fase 6). Al acabarse, va al resumen de ronda (6.6.10).
 
 #### 6.6.9 (reservado)
 El aspecto del mástil está en 6.3.
@@ -1428,15 +1434,17 @@ Objetivo: que el número de cuerdas y el instrumento dejen de estar fijados en e
 ### Fase 6 — Módulo Blues y slide: el blues
 El módulo es "Blues y slide"; esta fase construye la parte de blues y el slide llega en la Fase 7.
 
+**División** (decidida con el usuario al empezar): **6A** (v0.6.0) = datos y tests de 5.3, 5.4 y 5.5, licks, conceptos, Aprender, Consulta (con la de licks) y los ejercicios de Teoría; **6B** (v0.6.1) = la base de blues (`audio/backing.js`) y los ejercicios de Práctica. Cada una es una sesión.
+
 **Teoría**
-- [ ] Aprender:
+- [x] Aprender:
   - Pentatónica menor: las 5 notas y la caja 1.
   - Escala blues: la pentatónica más la *blue note* (b5), en morado.
   - Las 5 cajas y cómo se encadenan.
   - Estructura del blues de 12 compases (5.4) con I7, IV7 y V7.
   - Qué es una nota objetivo y por qué terminar las frases en la fundamental del acorde que suena.
-- [ ] Consulta: mástil con la pentatónica o escala blues en la tonalidad elegida, caja a caja o el mástil completo, y la cuadrícula de 12 compases de cada variante.
-- [ ] Ejercicios:
+- [x] Consulta: mástil con la pentatónica o escala blues en la tonalidad elegida, caja a caja o el mástil completo, y la cuadrícula de 12 compases de cada variante.
+- [x] Ejercicios:
   - "¿Qué acorde va en el compás X?".
   - "¿Es nota de la escala?": un punto del mástil, sí o no.
   - "Completa la caja": falta un punto de la caja.
@@ -1456,9 +1464,9 @@ El módulo es "Blues y slide"; esta fase construye la parte de blues y el slide 
 - [ ] "Pregunta-respuesta": la app toca un lick (5.5) en un compás, con la tablatura (6.7) en pantalla, y tú lo repites en el siguiente. La velocidad la marca el tempo de la base.
 - [ ] "Licks por acorde": cada compás muestra un lick adecuado al acorde que suena (según `target`), con su tablatura.
 - [ ] En la preparación de "Pregunta-respuesta" y "Licks por acorde", filtro por **estilo**: Blues, Rock, Country o Todos (5.5).
-- [ ] **Licks** (5.5): ampliar hasta unos 12, con técnicas (estiramientos, ligados, deslizamientos y vibrato), `style`, `scale` y `level`, al menos 3 por estilo. Enseñarlos al usuario antes de fijarlos.
-- [ ] Consulta de licks con su tablatura (6.7), "Ver en el mástil" y el selector de velocidad.
-- [ ] Los licks usan la tablatura de 6.7 y su campo `tech` (5.5).
+- [x] **Licks** (5.5): ampliar hasta unos 12, con técnicas (estiramientos, ligados, deslizamientos y vibrato), `style`, `scale` y `level`, al menos 3 por estilo. Enseñarlos al usuario antes de fijarlos.
+- [x] Consulta de licks con su tablatura (6.7), "Ver en el mástil" y el selector de velocidad.
+- [x] Los licks usan la tablatura de 6.7 y su campo `tech` (5.5).
 
 **Niveles**
 | | Básico | Intermedio | Avanzado |
@@ -1468,8 +1476,18 @@ El módulo es "Blues y slide"; esta fase construye la parte de blues y el slide 
 | Tempo | 60–70 BPM | 70–90 BPM | 90–120 BPM |
 | Progresión | sin *turnaround* | estándar | estándar y *quick change* |
 
-- [ ] Tests de 5.3, 5.4 y 5.5 (incluidas las reglas de técnicas, estilos y niveles).
-- [ ] Conceptos del bloque Blues y slide en `concepts.js`, entre ellos "Pentatónica mayor" (si no existe ya) y "Estilos: blues, rock y country", con `howTo`, `concepts` y `why` en todos los ejercicios, y lección enlazada con palabras pulsables.
+- [x] Tests de 5.3, 5.4 y 5.5 (incluidas las reglas de técnicas, estilos y niveles).
+- [x] Conceptos del bloque Blues y slide en `concepts.js`, entre ellos "Pentatónica mayor" (si no existe ya) y "Estilos: blues, rock y country", con `howTo`, `concepts` y `why` en todos los ejercicios, y lección enlazada con palabras pulsables.
+
+**Decisiones de la Fase 6** (aprobadas por el usuario antes de empezar):
+- **División**: 6A (v0.6.0) y 6B (v0.6.1).
+- **Vibrato**: nivel Intermedio. **Licks country**: pentatónica mayor de La en los trastes 2–5 (resuelven en el I o el V, porque la pentatónica mayor no tiene la 4ª). **«Sin límite»**: la cabecera muestra el tiempo que se lleva tocado.
+- **Tonalidades**: Básico solo La (la tabla de niveles; se corrigió 5.4, que decía La y Mi).
+- **14 licks** aprobados uno a uno (8 de blues, 3 de rock y 3 de country; 7 Básicos, 5 Intermedios y 2 Avanzados). Al pasar a otra tonalidad, si un estiramiento, deslizamiento o vibrato cayera en una cuerda al aire, el lick sube una octava.
+- **Swing** al reproducir los licks (corcheas 2:1), opción nueva del reproductor de tablatura.
+- **Cajas calculadas**: dos notas por cuerda subiendo desde un grado de la escala en la 6ª cuerda; la tabla 5.3 es la referencia del test. Otra tonalidad: el desplazamiento más corto desde La (de −6 a +5), normalizado a 0–15.
+- **Aprender**: 5 tarjetas en La (pentatónica y caja 1, escala blues, las 5 cajas, 12 compases, notas objetivo). **Consulta**: escala, tonalidad (La, Mi, Sol, Do, Re) y caja o todo el mástil; cuadrícula con las 3 variantes; licks por estilo en esa tonalidad.
+- **Ejercicios de Teoría**: 10 preguntas; tiempo sin límite, 15 s y 10 s (por cada punto si hay que tocar varios). «¿Qué acorde va en el compás?» con la cuadrícula oculta y 3 botones; «¿Es nota de la escala?» (la mitad sí; Básico pentatónica menor, Intermedio + blues, Avanzado + pentatónica mayor); «Completa la caja» tocando donde falta la nota; «¿Dónde está la blue note?» tocando todas.
 
 **Hecho cuando**: la base suena con un swing estable al menos 5 minutos seguidos en el iPhone, los 12 compases se iluminan sincronizados, las notas objetivo cambian a tiempo y los licks de los tres estilos pasan sus tests.
 
@@ -1557,7 +1575,7 @@ El módulo es "Blues y slide"; esta fase construye la parte de blues y el slide 
   - que la consola no tiene errores.
   - La prueba en un Android real se hará antes de publicar la v1.0 (`docs/FUTURAS_UPDATES.md`).
 - **Despliegue**: cada push a `main` actualiza GitHub Pages. Incrementar `CACHE_VERSION` en `sw.js` en cada push que cambie archivos de la app.
-- **Versión visible** en Ajustes y en Perfil → Acerca de, para comprobar en el iPhone qué versión está cargada: `0.N.x` = fase N. La Fase 1A es `0.1.0` y la 1B `0.1.1`; desde la Fase 2, cada fase empieza en `0.N.0`, salvo la Fase 5.5, que es `0.5.5`. Al terminar la Fase 9: **`1.0.0`**.
+- **Versión visible** en Ajustes y en Perfil → Acerca de, para comprobar en el iPhone qué versión está cargada: `0.N.x` = fase N. La Fase 1A es `0.1.0` y la 1B `0.1.1`; desde la Fase 2, cada fase empieza en `0.N.0`, salvo la Fase 5.5, que es `0.5.5`, y la 6, que va en dos partes: 6A `0.6.0` y 6B `0.6.1`. Al terminar la Fase 9: **`1.0.0`**.
 - **Etiquetas de versión**: al terminar **cada fase**, Claude Code crea una etiqueta de git con la versión de esa fase (`v` + la versión visible, por ejemplo `v0.2.0`) sobre el commit final de la fase y la sube (`git push origin <etiqueta>`). Así se puede volver a cualquier fase anterior si algo sale mal.
 
 | Etiqueta | Fase | Commit |
@@ -1570,6 +1588,7 @@ El módulo es "Blues y slide"; esta fase construye la parte de blues y el slide 
 | `v0.4.0` | 4 | commit "Fase 4: módulo Oído" |
 | `v0.5.0` | 5 | commit "Fase 5: módulo Escala y tonalidad" |
 | `v0.5.5` | 5.5 | commit "Fase 5.5: cimientos multiinstrumento" |
+| `v0.6.0` | 6A | commit "Fase 6A: blues (teoría, cajas y licks)" |
 
 ---
 
@@ -1629,3 +1648,4 @@ Propuestas de mejora. Las pendientes se preguntan al usuario al llegar a su fase
 Versión 0.5.2. | El usuario eligió arreglar todo menos las zonas táctiles de 40 px (selectores de Ajustes y de la Consulta) y pidió que se buscara la forma correcta de tocar Si°. |
 | 2026-12-22 | Plan | Integrado `CAMBIOS.md` (cimientos multiinstrumento): nueva **Fase 5.5 — Cimientos multiinstrumento** entre la 5 y la 6 (auditoría de lo que da por hecho 6 cuerdas o guitarra; `instrument` en cada afinación; número de cuerdas como parámetro en el modelo del mástil, `ui/fretboard.js` y `ui/tab.js`; reglas calculadas por MIDI; ajuste interno `instrument`; `instruments` en módulos y ejercicios; instrumento en el registro de sesiones; bajo de prueba solo en los tests; sin cambios visibles), versión `0.5.5` (10); campo `instruments` en la interfaz de ejercicios (7.1) y en el registro de sesiones (6.6.13). Regla nueva en las Convenciones de CLAUDE.md. **Modo bajo** (Fases B1 y B2, con 4 afinaciones de bajo) añadido a `docs/FUTURAS_UPDATES.md`, fuera del plan. | El usuario aprobó el modo bajo para después de la v1.0. Elegido: versión `v0.5.5`; en los módulos compartidos, cada ejercicio declara su instrumento (los que usan acordes o formas de guitarra se quedan en `['guitar']`). |
 | 2026-12-22 | 5.5 | **Cimientos multiinstrumento**, sin cambios visibles. Auditoría de lo que daba por hecho 6 cuerdas o guitarra, aprobada por el usuario. Afinaciones con `instrument` y número de cuerdas leído de `tuning.midi` (`stringsOf`, `stringCount`, `lowToHigh`, `resolveStrings`). Modelo del mástil, mástil SVG (cuerdas, marcas y zonas táctiles), tablatura (N líneas), guía de ritmo, Notas, Oído (registro calculado con la afinación), «¿Qué intervalo hay?», Calentamiento, Afinaciones y esquemas del glosario para N cuerdas. **Formas de octava calculadas por MIDI** (`octaveShapes`; en la estándar, las mismas 5 de 4.3). Ajuste interno `instrument` (solo guitarra, sin pantalla); `instruments` en módulos, ejercicios y herramientas (lista Herramientas movida a `data/modules.js`), validado al arrancar; cada ronda guarda su instrumento; `schemaVersion` 4 con migración. Tests nuevos con un **bajo de prueba** de 4 cuerdas (`tests/bass.test.js`) y de migración, ajustes e instrumentos. Comprobación: 371 de 384 capturas idénticas píxel a píxel a las de la v0.5.2 (las demás, el número de versión y la cuenta atrás de Práctica); 99 rondas (33 ejercicios × 3 niveles, EN y Drop D) sin errores; atrás del sistema en Pixel 7. Cambios al plan: decisiones de la Fase 5.5, `tuning.midi` en lugar de `openMidi` (también en CLAUDE.md), 3, 4.2, 4.3 y 7.6; pendientes para la Fase B1 en `docs/FUTURAS_UPDATES.md`. Versión 0.5.5. | Aprobadas todas las propuestas de la auditoría (`tuning.midi`, `schemaVersion` 4, ejercicios por instrumento, comparación con la v0.5.2). El usuario pidió recortar la comparación de capturas para no tardar tanto. |
+| 2026-12-22 | 6A | Módulo **Blues y slide: el blues** (parte 6A): cajas de la pentatónica **calculadas** (`core/pentatonic.js`, la tabla 5.3 como referencia del test) en las 12 tonalidades, escala blues, *blue notes* calculadas y pentatónica mayor con las cajas de su relativa; blues de 12 compases por grados (`core/blues.js`); **14 licks** originales (8 de blues, 3 de rock y 3 de country) con técnicas, nivel según las técnicas y cambio de tonalidad (`core/licks.js`); swing 2:1 en el reproductor de tablatura. Lección de 5 tarjetas, Consulta (escala, tonalidad, caja o todo el mástil, cuadrícula con las 3 variantes y licks con tablatura, 50/75/100 % y «Ver en el mástil»), 4 ejercicios de Teoría («¿Qué acorde va en el compás?», «¿Es nota de la escala?», «Completa la caja» y «¿Dónde está la blue note?»), 9 conceptos nuevos del bloque Blues y slide y esquemas nuevos (cajas, escala en el mástil, notas objetivo y cuadrícula de 12 compases). Los 5 ejercicios de Práctica, anunciados como «Próximamente» hasta la 6B. Tests nuevos: `scales`, `blues`, `licks` y `blues-exercises`. Cambios al plan: división en 6A y 6B, decisiones de la Fase 6, vibrato Intermedio, caja country, «Sin límite», tonalidades de Básico (5.4 corregida), estructura (3) y versiones (10). Versión 0.6.0. | Aprobadas todas las propuestas (división, vibrato, caja country, «Sin límite», los 14 licks y las propuestas A–F de la 6A); Básico solo en La. |

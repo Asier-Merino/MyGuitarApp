@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  swingTime,
   tabFromNotes, validateTab, plainText, plainNote, layoutTab, tabTimeline, pitchCurve, soundingMidi,
   NATURAL_HARMONICS, BEND_AMOUNTS, bendText, TECH_TYPES, countLabel, eventTimes,
 } from '../js/core/tab.js';
@@ -156,4 +157,19 @@ test('velocidad 50 % · 75 % · 100 %: cambia el tiempo, no la altura', () => {
   assert.ok(pm.every((p) => p.palmMute));
   const ring = tabTimeline(EXAMPLES[18][1], { bpm: 80, tuning: STANDARD_TUNING });
   assert.ok(ring.every((p) => p.letRing));
+});
+
+test('swing (5.5): corcheas 2:1, el «y» suena a 2/3 del tiempo y los tiempos no se mueven', () => {
+  assert.equal(swingTime(0), 0);
+  assert.ok(Math.abs(swingTime(1) - 4 / 3) < 1e-9);
+  assert.equal(swingTime(2), 2);
+  assert.ok(Math.abs(swingTime(3) - (2 + 4 / 3)) < 1e-9);
+  assert.equal(swingTime(8), 8);
+  const tab = tabFromNotes([1, 1, 1, 1].map(() => ({ string: 1, fret: 5, dur: 1 })));
+  const times = eventTimes(tab, { swing: true });
+  assert.ok(Math.abs((times[1] - times[0]) / (times[2] - times[1]) - 2) < 1e-9, 'larga y corta, 2:1');
+  // Sin swing, igual que antes.
+  assert.deepEqual(eventTimes(tab), [0, 1, 2, 3]);
+  const plucks = tabTimeline(tab, { bpm: 60, tuning: { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 }, swing: true });
+  assert.ok(Math.abs(plucks[0].dur - 2 / 3) < 1e-9 && Math.abs(plucks[1].dur - 1 / 3) < 1e-9, 'a 60 BPM (1 s por tiempo): 2/3 s y 1/3 s');
 });

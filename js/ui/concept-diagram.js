@@ -10,7 +10,8 @@ import { Tab } from './tab.js';
 import { StrumDiagram } from './strum.js';
 import { getStrumPattern } from '../data/strum-patterns.js';
 import { ChordLabel } from './note-label.js';
-import { fretboardDiagramPoints, chordDiagramFunctions, keyDiagram } from '../core/diagrams.js';
+import { fretboardDiagramPoints, chordDiagramFunctions, keyDiagram, bluesDiagram } from '../core/diagrams.js';
+import { BluesGrid } from './blues-grid.js';
 import { KeyChords } from './key-chords.js';
 import { settings } from '../state.js';
 import { getTuning } from '../data/tunings.js';
@@ -64,6 +65,8 @@ export function ConceptDiagram(concept, { compact = false } = {}) {
     figure = StrumDiagram(getStrumPattern(d.pattern), { chord: d.chord, bpm: d.bpm });
   } else if (d.type === 'key') {
     figure = KeyChords(keyDiagram(d, { accidentals: settings.get('accidentals') }));
+  } else if (d.type === 'blues') {
+    figure = BluesGrid(bluesDiagram(d, { accidentals: settings.get('accidentals') }), { label: `Esquema de «${concept.title}»` });
   } else if (d.type === 'beats') {
     figure = BeatsDiagram({ beatsPerBar: d.beatsPerBar, bpm: d.bpm });
   }

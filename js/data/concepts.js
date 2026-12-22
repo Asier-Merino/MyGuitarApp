@@ -15,6 +15,8 @@
 
 import { tabFromNotes } from '../core/tab.js';
 import { warmupOutward } from '../core/warmup.js';
+import { lickTab } from '../core/licks.js';
+import { getLick } from './licks.js';
 
 export const BLOCKS = Object.freeze([
   { id: 'notes', title: 'Notas' },
@@ -38,6 +40,7 @@ const WARMUP_SETUP = '#/practica/calentamiento/cromatico';
 const INTERVAL_SETUP = '#/teoria/oido/que-intervalo';
 const PITCH_SETUP = '#/teoria/oido/agudo-grave';
 const KEYS_LESSON = '#/teoria/tonalidad/aprender';
+const BLUES_LESSON = '#/teoria/blues/aprender';
 
 const c = (concept) => Object.freeze({ aliases: [], related: [], ...concept });
 
@@ -1104,6 +1107,156 @@ export const CONCEPTS = Object.freeze([
     },
     related: ['palm-mute', 'open-chord'],
   }),
+
+  // ----- Blues y slide (Fase 6: el blues) -----
+  c({
+    id: 'minor-pentatonic',
+    block: 'blues-slide',
+    title: 'Pentatónica menor',
+    aliases: ['pentatónica', 'pentatónica menor', 'escala pentatónica', 'minor pentatonic', 'pentatonic'],
+    short: 'Cinco notas: 1, b3, 4, 5 y b7. La escala del blues y del rock.',
+    summary: 'La pentatónica menor tiene cinco notas: la [[root|fundamental]], la [[third-interval|3ª menor]], la [[perfect-fourth|4ª justa]], la [[perfect-fifth|5ª justa]] y la [[seventh-interval|7ª menor]] (1, b3, 4, 5 y b7). '
+      + 'En {{A}}: {{A}}, {{C}}, {{D}}, {{E}} y {{G}}. '
+      + 'Entre sus notas no hay ningún semitono, y por eso suena bien sobre todo el blues. '
+      + 'En la guitarra se toca por [[pentatonic-boxes|cajas]]; la más usada es la caja 1.',
+    sound: { midi: [45, 48, 50, 52, 55, 57] },
+    diagram: {
+      type: 'fretboard', fromFret: 4, toFret: 9, colorBy: 'scale', points: { select: 'box', key: 9, box: 1, scale: 'minorPentatonic' },
+      caption: 'La caja 1 de la pentatónica de {{A}} menor, del traste 5 al 8.',
+    },
+    lesson: BLUES_LESSON,
+    related: ['pentatonic-boxes', 'blues-scale', 'major-pentatonic'],
+  }),
+  c({
+    id: 'blues-scale',
+    block: 'blues-slide',
+    title: 'Escala blues',
+    aliases: ['escala blues', 'escala de blues', 'blues scale'],
+    short: 'La pentatónica menor más la blue note: 1, b3, 4, b5, 5 y b7.',
+    summary: 'La escala blues es la [[minor-pentatonic|pentatónica menor]] con una nota más: la [[blue-note|blue note]], a un [[tritone|tritono]] de la fundamental (1, b3, 4, b5, 5 y b7). '
+      + 'En {{A}}: {{A}}, {{C}}, {{D}}, {{Eb}}, {{E}} y {{G}}. '
+      + 'La blue note suele tocarse de paso, entre la 4ª y la 5ª, y es la que da a la escala su sonido de blues.',
+    sound: { midi: [45, 48, 50, 51, 52, 55, 57] },
+    diagram: {
+      type: 'fretboard', fromFret: 4, toFret: 9, colorBy: 'scale', points: { select: 'box', key: 9, box: 1, scale: 'blues' },
+      caption: 'La caja 1 de la escala blues de {{A}}: la blue note ({{Eb}}), en morado.',
+    },
+    lesson: BLUES_LESSON,
+    related: ['blue-note', 'minor-pentatonic', 'pentatonic-boxes'],
+  }),
+  c({
+    id: 'blue-note',
+    block: 'blues-slide',
+    title: 'Blue note',
+    aliases: ['blue note', 'blue notes', 'b5', 'quinta disminuida', 'flat five', 'flatted fifth'],
+    short: 'La b5: la nota a un tritono de la fundamental.',
+    summary: 'La blue note es la b5: la nota que está a un [[tritone|tritono]] (6 [[semitone-tone|semitonos]]) de la [[root|fundamental]]. '
+      + 'En {{A}} es {{Eb}}: se escribe como 5ª disminuida, con la letra de la 5ª. '
+      + 'Suena tensa, y es la que convierte la pentatónica menor en [[blues-scale|escala blues]]. '
+      + 'En la caja 1 de {{A}} está dos veces: en la 5ª cuerda, traste 6, y en la 3ª, traste 8.',
+    sound: { midi: [50, 51, 52] },
+    diagram: {
+      type: 'fretboard', fromFret: 4, toFret: 9, colorBy: 'scale', points: { select: 'box', key: 9, box: 1, scale: 'blues' },
+      caption: 'En morado, las dos blue notes de la caja 1 de {{A}}.',
+    },
+    lesson: BLUES_LESSON,
+    related: ['blues-scale', 'tritone', 'minor-pentatonic'],
+  }),
+  c({
+    id: 'pentatonic-boxes',
+    block: 'blues-slide',
+    title: 'Cajas de la pentatónica',
+    aliases: ['caja', 'cajas', 'posiciones de la pentatónica', 'box', 'boxes', 'pentatonic boxes', 'pentatonic shapes'],
+    short: 'Las 5 zonas del mástil en las que se toca la pentatónica, con dos notas por cuerda.',
+    summary: 'La [[minor-pentatonic|pentatónica]] se reparte por el mástil en 5 cajas: zonas de 4 o 5 [[fret|trastes]] con dos notas en cada cuerda. '
+      + 'Lo más habitual es numerarlas desde la que empieza en la fundamental de la 6ª cuerda, la caja 1; hay métodos que las numeran de otra forma. '
+      + 'Cada caja empieza donde acaba la anterior y comparten notas, así que juntas cubren todo el mástil; a partir del traste 12, todo se repite. '
+      + 'Para otra tonalidad, se mueven todas a la vez.',
+    diagram: {
+      type: 'fretboard', fromFret: 0, toFret: 15, colorBy: 'scale', points: { select: 'pentatonic-neck', key: 9, scale: 'minorPentatonic' },
+      caption: 'La pentatónica de {{A}} menor del traste 0 al 15: las 5 cajas, una detrás de otra.',
+    },
+    lesson: BLUES_LESSON,
+    related: ['minor-pentatonic', 'major-pentatonic', 'octave'],
+  }),
+  c({
+    id: 'major-pentatonic',
+    block: 'blues-slide',
+    title: 'Pentatónica mayor',
+    aliases: ['pentatónica mayor', 'major pentatonic', 'escala country'],
+    short: 'Cinco notas: 1, 2, 3, 5 y 6. La escala del country.',
+    summary: 'La pentatónica mayor tiene cinco notas: 1, 2, 3, 5 y 6. En {{A}}: {{A}}, {{B}}, {{C#}}, {{E}} y {{F#}}. '
+      + 'Son las mismas notas que las de la [[minor-pentatonic|pentatónica menor]] que está 3 [[semitone-tone|semitonos]] más abajo, su relativa: {{A}} mayor y {{F#}} menor. '
+      + 'Por eso usa las mismas [[pentatonic-boxes|cajas]], pero con otra fundamental. '
+      + 'Suena alegre, y es la base de los licks de country.',
+    sound: { midi: [45, 47, 49, 52, 54, 57] },
+    diagram: {
+      type: 'fretboard', fromFret: 1, toFret: 6, colorBy: 'scale', points: { select: 'box', key: 9, box: 1, scale: 'majorPentatonic' },
+      caption: 'La pentatónica de {{A}} mayor del traste 2 al 5 (la caja 1 de {{F#}} menor), con la fundamental {{A}}.',
+    },
+    lesson: BLUES_LESSON,
+    related: ['minor-pentatonic', 'pentatonic-boxes', 'playing-styles'],
+  }),
+  c({
+    id: 'twelve-bar-blues',
+    block: 'blues-slide',
+    title: 'Blues de 12 compases',
+    aliases: ['12 compases', 'doce compases', 'blues de 12 compases', 'turnaround', 'quick change', '12-bar blues', 'twelve-bar blues'],
+    short: 'Doce compases con tres acordes de séptima: I7, IV7 y V7.',
+    summary: 'El blues de 12 compases es una [[progression|progresión]] de 12 compases con tres acordes de [[dominant-seventh|séptima de dominante]]: el I7, el IV7 y el V7. '
+      + 'La forma estándar es I I I I · IV IV I I · V IV I V. En {{A}}: {{chord:A7}}, {{chord:D7}} y {{chord:E7}}. '
+      + 'Los dos últimos compases son el *turnaround*, que prepara la vuelta al principio: en la forma estándar, el 12 es el V; sin turnaround, se queda en el I. '
+      + 'En la variante *quick change*, el compás 2 ya pasa al IV.',
+    diagram: { type: 'blues', key: 9, variant: 'standard', caption: 'El blues de 12 compases en {{A}}: toca un compás para oír su acorde.' },
+    lesson: BLUES_LESSON,
+    related: ['dominant-seventh', 'progression', 'target-note'],
+  }),
+  c({
+    id: 'target-note',
+    block: 'blues-slide',
+    title: 'Nota objetivo',
+    aliases: ['nota objetivo', 'notas objetivo', 'resolver', 'target note', 'target notes'],
+    short: 'La nota en la que conviene terminar una frase: la fundamental del acorde que suena.',
+    summary: 'Una nota objetivo es la nota en la que conviene terminar una frase. '
+      + 'La más segura es la [[root|fundamental]] del acorde que suena en ese momento: sobre el I7, la del I; sobre el IV7, la del IV; y sobre el V7, la del V. '
+      + 'Así la frase suena resuelta, aunque por el camino pase por notas con tensión. '
+      + 'En la caja 1 de {{A}} están las tres: {{A}}, {{D}} y {{E}}.',
+    diagram: {
+      type: 'fretboard', fromFret: 4, toFret: 9, points: { select: 'targets', key: 9, box: 1 },
+      caption: 'En ámbar, dentro de la caja 1 de {{A}}: las fundamentales del I ({{A}}), del IV ({{D}}) y del V ({{E}}).',
+    },
+    lesson: BLUES_LESSON,
+    related: ['twelve-bar-blues', 'root', 'lick'],
+  }),
+  c({
+    id: 'lick',
+    block: 'blues-slide',
+    title: 'Lick',
+    aliases: ['lick', 'licks', 'frase', 'frases'],
+    short: 'Una frase corta que se aprende y se reutiliza al improvisar.',
+    summary: 'Un lick es una frase corta, de unas pocas notas, que se aprende de memoria y se reutiliza al improvisar. '
+      + 'Los de la app son originales y están escritos en {{A}}; para otra tonalidad, se mueven por el mástil sin cambiar su forma. '
+      + 'Cada uno termina en una [[target-note|nota objetivo]]: la fundamental de un acorde del blues. '
+      + 'Escucha este, que baja por la caja 1 hasta {{A}}.',
+    diagram: { type: 'tab', tab: lickTab(getLick('L6')), bpm: 80 },
+    lesson: BLUES_LESSON,
+    related: ['target-note', 'playing-styles', 'tablature'],
+  }),
+  c({
+    id: 'playing-styles',
+    block: 'blues-slide',
+    title: 'Estilos: blues, rock y country',
+    aliases: ['estilos', 'estilo', 'blues', 'rock', 'country', 'playing styles'],
+    short: 'Los tres estilos de los licks de la app.',
+    summary: 'Los licks de la app tienen tres estilos. '
+      + 'Los de blues usan la [[blues-scale|escala blues]] o la [[minor-pentatonic|pentatónica menor]], a menudo con [[vibrato|vibrato]] en la nota final. '
+      + 'Los de rock usan las mismas escalas, con más [[bend|estiramientos]] y notas repetidas. '
+      + 'Los de country usan la [[major-pentatonic|pentatónica mayor]], con [[hammer-on|ligados]] y [[slide-up|deslizamientos]], y se tocan sobre el acorde mayor. '
+      + 'Escucha este de country.',
+    diagram: { type: 'tab', tab: lickTab(getLick('C2')), bpm: 90 },
+    lesson: BLUES_LESSON,
+    related: ['lick', 'major-pentatonic', 'blues-scale'],
+  }),
 ]);
 
 export function getConcept(id) {
@@ -1217,6 +1370,13 @@ export const SCREEN_HELP = Object.freeze({
       + 'Toca un acorde para oírlo; si tiene forma abierta, verás su diagrama. '
       + 'Abajo, las notas de la escala en el mástil: en todo el mástil o en la [[scale-position|posición]] de dos octavas.',
     concepts: ['key', 'major-scale', 'diatonic-chords'],
+  },
+  referenceBlues: {
+    title: 'Consulta',
+    text: 'Elige la escala ([[minor-pentatonic|pentatónica menor]], [[blues-scale|escala blues]] o [[major-pentatonic|pentatónica mayor]]), la tonalidad y una [[pentatonic-boxes|caja]] o todo el mástil. '
+      + 'La fundamental va en coral y la [[blue-note|blue note]], en morado. '
+      + 'Debajo, el [[twelve-bar-blues|blues de 12 compases]] de esa tonalidad, que suena al tocarlo, y los [[lick|licks]] en esa tonalidad, con su [[tablature|tablatura]]: escúchalos a la velocidad que quieras o míralos en el mástil.',
+    concepts: ['minor-pentatonic', 'twelve-bar-blues', 'lick'],
   },
   progressions: {
     title: 'Mis progresiones',
@@ -1689,6 +1849,70 @@ export const EXERCISE_TEXTS = Object.freeze({
     heading: '%degrees% · %key% mayor',
   }),
 
+  // ----- Blues y slide: el blues (Fase 6) -----
+  // En los niveles, las tonalidades se escriben con {{A}}…; un test comprueba que son las de BLUES_KEYS.
+  'blues.teoria.que-acorde': Object.freeze({
+    howTo: 'Ves la cuadrícula de un [[twelve-bar-blues|blues de 12 compases]] con los acordes ocultos y un compás en ámbar. '
+      + 'Elige qué acorde va en ese compás: el I7, el IV7 o el V7. Recuerda la forma estándar: I I I I · IV IV I I · V IV I V. '
+      + 'Básico: sin *turnaround* (el compás 12 se queda en el I), en {{A}}, sin tiempo. '
+      + 'Intermedio: la forma estándar, en {{A}} y {{E}}, 15 segundos. '
+      + 'Avanzado: la estándar o el *quick change* (el enunciado dice cuál), también en {{G}}, {{C}} y {{D}}, 10 segundos.',
+    prompt: '¿Qué acorde va en el compás %bar%? (%variant%, en %key%)',
+    missLabel: 'Compás %bar% · %variant% en %key%',
+    feedbackWrong: 'No es %chosen%: en el compás %bar% va %answer%, el %roman%7.',
+    feedbackTimeout: 'Se acabó el tiempo: en el compás %bar% va %answer%, el %roman%7.',
+    why: 'La forma «%variant%» es %form%. El compás %bar% es el %roman%7, y en %key% el %roman%7 es %answer%.',
+    whyTurnaround: ' Los dos últimos compases son el *turnaround*: el V prepara la vuelta al principio.',
+    whyNoTurnaround: ' Sin *turnaround*, el compás 12 se queda en el I.',
+    whyQuickChange: ' En el *quick change*, el compás 2 ya pasa al IV y en el 3 vuelve al I.',
+    whyNineTen: ' En los compases 9 y 10, el V baja al IV antes de volver al I.',
+    whyChosen: ' %chosen% es el %chosenRoman%7.',
+  }),
+  'blues.teoria.es-de-la-escala': Object.freeze({
+    howTo: 'Ves un punto en el mástil y decides si su nota es de la escala que se pide: «Sí» o «No». '
+      + 'Cuenta los [[semitone-tone|semitonos]] desde la fundamental, o piensa en qué [[pentatonic-boxes|caja]] cae. '
+      + 'Básico: [[minor-pentatonic|pentatónica menor]] de {{A}}, cerca de la caja 1, sin tiempo. '
+      + 'Intermedio: también la [[blues-scale|escala blues]], en {{A}} y {{E}}, cerca de las cajas 1 y 2, 15 segundos. '
+      + 'Avanzado: también la [[major-pentatonic|pentatónica mayor]], en {{A}}, {{E}}, {{G}}, {{C}} y {{D}}, cerca de cualquier caja, 10 segundos.',
+    prompt: '¿Es de la %scale% de %root%?',
+    missLabel: '%string%ª cuerda, traste %fret% · %scale% de %root%',
+    feedbackIn: 'Sí es de la escala: %note% es %degree%.',
+    feedbackOut: 'No es de la escala: %note% no está en la %scale% de %root%.',
+    feedbackTimeoutIn: 'Se acabó el tiempo. Sí es de la escala: %note% es %degree%.',
+    feedbackTimeoutOut: 'Se acabó el tiempo. No es de la escala: %note% no está en la %scale% de %root%.',
+    whyNotes: 'La %scale% de %root% tiene %notes% (%formula%).',
+    whyIn: ' El punto suena %note%, a %semis% de la fundamental: es %degree%.',
+    whyOut: ' El punto suena %note%, a %semis% de la fundamental, y ninguna nota de la escala está ahí.',
+    whyBlue: ' Ojo: %note% es la [[blue-note|blue note]], que está en la escala blues pero no en la pentatónica.',
+  }),
+  'blues.teoria.completa-la-caja': Object.freeze({
+    howTo: 'Ves una [[pentatonic-boxes|caja]] de la [[minor-pentatonic|pentatónica menor]] a la que le falta una nota. '
+      + 'Cada caja tiene dos notas en cada cuerda: busca la cuerda que solo tiene una y toca en el mástil dónde va la otra. '
+      + 'Básico: la caja 1, en {{A}}, sin tiempo. '
+      + 'Intermedio: las cajas 1 y 2, en {{A}} y {{E}}, 15 segundos. '
+      + 'Avanzado: las 5 cajas, en {{A}}, {{E}}, {{G}}, {{C}} y {{D}}, 10 segundos.',
+    prompt: 'Completa la caja %box% de %root% menor',
+    missLabel: 'Caja %box% de %root% menor',
+    feedbackWrong: 'Ahí no: falta %note%, en la %string%ª cuerda, traste %fret%.',
+    feedbackTimeout: 'Se acabó el tiempo: falta %note%, en la %string%ª cuerda, traste %fret%.',
+    why: 'Cada caja tiene dos notas de la escala en cada cuerda (%notes%). En la %string%ª cuerda solo estaba %present%; la otra nota de la caja en esa cuerda es %note%, en el traste %fret%.',
+    whyChosenIn: ' En el traste %chosenFret% de la %chosenString%ª cuerda suena %chosen%, que es de la escala, pero no es la nota que falta en esta caja.',
+    whyChosenOut: ' En el traste %chosenFret% de la %chosenString%ª cuerda suena %chosen%, que no es de la escala.',
+  }),
+  'blues.teoria.blue-note': Object.freeze({
+    howTo: 'Ves una [[pentatonic-boxes|caja]] de la [[minor-pentatonic|pentatónica menor]]. Toca todas sus [[blue-note|blue notes]]: '
+      + 'las notas a un [[tritone|tritono]] (6 semitonos) de la fundamental que caen dentro de la caja. '
+      + 'La b5 está justo entre la 4ª y la 5ª: un traste por encima de la 4ª, o uno por debajo de la 5ª, en la misma cuerda. '
+      + 'Básico: la caja 1, en {{A}}, sin tiempo. '
+      + 'Intermedio: las cajas 1 y 2, en {{A}} y {{E}}, 15 segundos. '
+      + 'Avanzado: las 5 cajas, en {{A}}, {{E}}, {{G}}, {{C}} y {{D}}, 10 segundos por cada blue note.',
+    prompt: 'Toca las blue notes de la caja %box% de %root% menor',
+    missLabel: 'Blue notes · caja %box% de %root% menor',
+    feedbackWrong: 'Ahí suena %chosen%. La blue note de %root% es %blue%: %where%.',
+    feedbackTimeout: 'Se acabó el tiempo. La blue note de %root% es %blue%: %where%.',
+    why: 'La blue note es la b5: 6 semitonos por encima de la fundamental. En %root%, %blue%. En esta caja está %where%.',
+  }),
+
   // ----- Calentamiento -----
   'calentamiento.practica.cromatico': Object.freeze({
     howTo: 'Un dedo por traste, de la 6ª cuerda a la 1ª y vuelta, en la posición que elijas (desde el traste 1 o desde el 5), con la [[tablature|tablatura]] en pantalla y [[metronome|metrónomo]]. '
@@ -1884,6 +2108,54 @@ export const LESSONS = Object.freeze({
       }),
     ]),
   }),
+  blues: Object.freeze({
+    cards: Object.freeze([
+      Object.freeze({
+        id: 'pentatonica',
+        title: 'La pentatónica menor',
+        text: 'La [[minor-pentatonic|pentatónica menor]] tiene cinco notas: 1, b3, 4, 5 y b7. En {{A}}: {{A}}, {{C}}, {{D}}, {{E}} y {{G}}. '
+          + 'Se toca en la [[pentatonic-boxes|caja 1]], del traste 5 al 8, con dos notas en cada cuerda. Toca los puntos para oírla.',
+        diagram: { type: 'fretboard', fromFret: 4, toFret: 9, colorBy: 'scale', points: { select: 'box', key: 9, box: 1, scale: 'minorPentatonic' } },
+      }),
+      Object.freeze({
+        id: 'escala-blues',
+        title: 'La escala blues',
+        text: 'Si a la pentatónica le añades la [[blue-note|blue note]], la b5, tienes la [[blues-scale|escala blues]]. '
+          + 'En {{A}} es {{Eb}}, entre {{D}} y {{E}}: suena tensa y se suele tocar de paso. '
+          + 'En la caja 1 sale dos veces, en morado.',
+        diagram: { type: 'fretboard', fromFret: 4, toFret: 9, colorBy: 'scale', points: { select: 'box', key: 9, box: 1, scale: 'blues' } },
+      }),
+      Object.freeze({
+        id: 'cajas',
+        title: 'Las 5 cajas',
+        text: 'La pentatónica no se queda en una caja: se reparte en 5 [[pentatonic-boxes|cajas]] que se encadenan por todo el mástil. '
+          + 'Cada caja empieza donde acaba la anterior, y comparten notas. Desde el traste 12, todo se repite.',
+        diagram: {
+          type: 'fretboard', fromFret: 0, toFret: 15, colorBy: 'scale', points: { select: 'pentatonic-neck', key: 9, scale: 'minorPentatonic' },
+          caption: 'La pentatónica de {{A}} menor, del traste 0 al 15.',
+        },
+      }),
+      Object.freeze({
+        id: 'doce-compases',
+        title: 'El blues de 12 compases',
+        text: 'El [[twelve-bar-blues|blues de 12 compases]] usa tres acordes de [[dominant-seventh|séptima de dominante]]: I7, IV7 y V7. '
+          + 'La forma estándar es I I I I · IV IV I I · V IV I V. En {{A}}: {{chord:A7}}, {{chord:D7}} y {{chord:E7}}. '
+          + 'Toca un compás para oírlo.',
+        diagram: { type: 'blues', key: 9, variant: 'standard' },
+      }),
+      Object.freeze({
+        id: 'nota-objetivo',
+        title: 'Notas objetivo',
+        text: 'Al improvisar, termina cada frase en una [[target-note|nota objetivo]]: la [[root|fundamental]] del acorde que suena. '
+          + 'Sobre {{chord:A7}}, {{A}}; sobre {{chord:D7}}, {{D}}; y sobre {{chord:E7}}, {{E}}. Así la frase suena resuelta. '
+          + 'Las tres están dentro de la caja 1.',
+        diagram: {
+          type: 'fretboard', fromFret: 4, toFret: 9, points: { select: 'targets', key: 9, box: 1 },
+          caption: 'En ámbar, las fundamentales del I ({{A}}), del IV ({{D}}) y del V ({{E}}).',
+        },
+      }),
+    ]),
+  }),
 });
 
 /** Textos fijos de la interfaz que explican algo (BUILD_PLAN 6.9). */
@@ -1965,6 +2237,36 @@ export const UI_TEXTS = Object.freeze({
     stepsLabel: 'Fórmula',
     pairLegend: 'En ámbar (1), la primera nota; en gris (2), la segunda, más aguda.',
     scaleLegend: 'Toca un acorde para oírlo.',
+  }),
+  // Blues y slide: el blues (Fase 6).
+  blues: Object.freeze({
+    yes: 'Sí',
+    no: 'No',
+    scaleNames: Object.freeze({ minorPentatonic: 'pentatónica menor', blues: 'escala blues', majorPentatonic: 'pentatónica mayor' }),
+    scaleTitles: Object.freeze({ minorPentatonic: 'Pentatónica menor', blues: 'Escala blues', majorPentatonic: 'Pentatónica mayor' }),
+    formulas: Object.freeze({ minorPentatonic: '1, b3, 4, 5 y b7', blues: '1, b3, 4, b5, 5 y b7', majorPentatonic: '1, 2, 3, 5 y 6' }),
+    degreeRoot: 'la fundamental',
+    degreeBlue: 'la blue note (b5)',
+    degreeOther: 'la %name%',
+    scale: 'Escala',
+    key: 'Tonalidad',
+    view: 'Vista',
+    box: 'Caja %n%',
+    wholeNeck: 'Todo el mástil',
+    boxHint: 'Caja %box%: del traste %from% al %to%.',
+    majorBoxHint: 'Caja %box% (la de %relative% menor, su relativa): del traste %from% al %to%.',
+    wholeHint: 'Todas las notas de la escala, del traste 0 al 15.',
+    grid: 'Blues de 12 compases',
+    variant: 'Variante',
+    gridHint: 'Toca un compás para oír su acorde.',
+    licks: 'Licks',
+    style: 'Estilo',
+    styles: Object.freeze({ all: 'Todos', blues: 'Blues', rock: 'Rock', country: 'Country' }),
+    lickTitle: '%id% · %style% · %level%',
+    lickTarget: 'Resuelve en el %roman%7: %chord%.',
+    reviewLegend: 'En ámbar, el punto de la pregunta; en coral, la fundamental; en gris, el resto de la escala; en morado, la blue note.',
+    boxReviewLegend: 'En ámbar, la nota que faltaba; en coral, la fundamental; en gris, el resto de la caja.',
+    blueReviewLegend: 'En morado, las blue notes; en coral, la fundamental; en gris, el resto de la caja.',
   }),
   chordFunctions: Object.freeze({ root: 'la fundamental', third: 'la 3ª', fifth: 'la 5ª', seventh: 'la 7ª' }),
   chordPractice: Object.freeze({

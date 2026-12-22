@@ -7,7 +7,7 @@
 // con el selector de velocidad 50 % · 75 % · 100 % y cursor ámbar en la nota que suena.
 // Con `fretboardToggle`, el conmutador "Ver en el mástil" (las notas numeradas en orden).
 //
-// Tab(tab, { tuning, bpm, player, fretboardToggle, label, onStep })
+// Tab(tab, { tuning, bpm, swing, player, fretboardToggle, label, onStep })
 
 import { h, render, segmented, toggle, settingRow } from './components.js';
 import { icon } from './icons.js';
@@ -136,7 +136,7 @@ function tabFretboard(tab, tuning) {
   return Fretboard({ fromFret, toFret: Math.min(24, toFret + 1), tuning: tuning.midi, markers: [...seen.values()], dense: false, compact: true, label: 'Las notas de la tablatura en el mástil, numeradas en orden' });
 }
 
-export function Tab(tab, { tuning = STANDARD, bpm = 80, player = false, fretboardToggle = false, label, onStep, maxWidth } = {}) {
+export function Tab(tab, { tuning = STANDARD, bpm = 80, swing = false, player = false, fretboardToggle = false, label, onStep, maxWidth } = {}) {
   const width = maxWidth ?? Math.min(640, (globalThis.innerWidth || 390) - 2 * 16 - 8) - NAMES_W;
   const { lines } = layoutTab(tab, { maxWidth: width });
   const numbers = []; // por evento: lista de <text>
@@ -209,6 +209,7 @@ export function Tab(tab, { tuning = STANDARD, bpm = 80, player = false, fretboar
     stopSound = playTab(tab, {
       bpm,
       speed,
+      swing,
       tuning: tuning.midi,
       onStep: (i) => { if (!root.isConnected) { stop(); return; } setActive(i); onStep?.(i); },
       onEnd: () => setPlaying(false),

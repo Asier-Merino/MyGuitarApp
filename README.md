@@ -93,14 +93,15 @@ La app se construye **por fases**. Cada fase se prueba en el iPhone antes de emp
 | 4 | Oído | ✅ Hecha (v0.4.0) |
 | 5 | Escala y tonalidad | ✅ Hecha (v0.5.1; revisión general en la v0.5.2) |
 | 5.5 | Cimientos multiinstrumento (preparar un futuro modo bajo; sin cambios visibles) | ✅ Hecha (v0.5.5) |
-| 6 | Blues y slide: el blues | ⏳ Siguiente |
+| 6A | Blues y slide: el blues (teoría, cajas y licks) | ✅ Hecha (v0.6.0) |
+| 6B | Blues y slide: el blues (base y práctica) | ⏳ Siguiente |
 | 7 | Blues y slide: el slide | Pendiente |
 | 8 | CAGED | Pendiente |
 | 9 | Perfil completo y sesión mezclada (primera versión completa, v1.0.0) | Pendiente |
 
 Cada fase terminada tiene su **etiqueta de versión** en git (`v0.0.0`, `v0.1.0`…), para poder volver a ella si algo sale mal.
 
-### Qué funciona ya (v0.5.5)
+### Qué funciona ya (v0.6.0)
 
 - **Inicio** con Teoría, Práctica, Afinaciones y Glosario, los iconos de Perfil y Ajustes, la **racha** y **Continuar** (abre el último ejercicio hecho).
 - **Metrónomo** (fila Herramientas del Inicio): 30–240 BPM con − y + (mantén pulsado para ir rápido), deslizador, «Marcar el tempo tocando aquí», de 2 a 7 tiempos por compás con el primero acentuado, negras, corcheas o tresillos. Mantiene la pantalla encendida mientras suena y recuerda tus ajustes.
@@ -127,9 +128,14 @@ Cada fase terminada tiene su **etiqueta de versión** en git (`v0.0.0`, `v0.1.0`
   - **Consulta**: eliges una de las 12 tonalidades mayores y ves su escala bien escrita (una letra por grado: Fa mayor con Si♭, nunca La♯), sus 7 acordes con el grado y su diagrama si tienen forma abierta, y la escala en el mástil (entero o en la posición de dos octavas).
   - **Teoría**: «Construye la escala» (grado a grado, eligiendo la nota con la letra correcta), «¿Qué grado es?», «¿Qué acordes tiene la tonalidad?», «¿Qué intervalo hay?» (entre dos puntos del mástil, con el tritono y sus dos nombres) y «Completa la progresión», en 3 niveles.
   - **Práctica**: «Escala con metrónomo» (posición de dos octavas con tablatura, − y + para el tempo y récord de tempo) y «Progresión de la tonalidad» (I–IV–V, I–V–vi–IV, I–vi–IV–V, vi–IV–I–V y ii–V–I en la tonalidad que elijas, con el grado de cada acorde; si no tiene forma abierta, ves sus notas).
+- **Blues y slide** (la parte de blues, 6A):
+  - **Aprender**: lección en 5 tarjetas (pentatónica menor y caja 1, escala blues con la *blue note* en morado, las 5 cajas, el blues de 12 compases que suena y las notas objetivo).
+  - **Consulta**: pentatónica menor, escala blues o pentatónica mayor, en La, Mi, Sol, Do o Re, caja a caja o en todo el mástil; la cuadrícula de 12 compases (estándar, *quick change* y sin *turnaround*); y **14 licks** originales de blues, rock y country, con su tablatura, a 50, 75 o 100 % y con swing.
+  - **Teoría**: «¿Qué acorde va en el compás?», «¿Es nota de la escala?», «Completa la caja» y «¿Dónde está la blue note?», en 3 niveles.
+  - La base de blues y los ejercicios de Práctica llegan en la 6B.
 - **Calentamiento**: un dedo por traste con la **tablatura** en pantalla, 4 variantes (también la araña), subida automática de tempo, botón «Bajar» y récord de tempo por variante y nivel.
 - **Tablatura**: todos los símbolos habituales (ligados, deslizamientos, estiramientos, vibrato, armónicos, PM, let ring…), con reproductor a 50, 75 y 100 % y «Ver en el mástil».
-- **Glosario**: 68 conceptos de Notas, Acordes, Intervalos, Escalas y tonalidad, Afinaciones, Ritmo y Tablatura, con buscador en español y en inglés (sin importar tildes). Cada ficha tiene su **esquema** (un trozo de mástil, un diagrama de acorde, una tablatura, un patrón de rasgueo o el pulso del metrónomo, que suenan al tocarlos) y **Escuchar**. Solo «Nombres de las notas» no lleva esquema: es una equivalencia de nombres, no un lugar del mástil. Las palabras subrayadas con puntos abren su ficha en un panel.
+- **Glosario**: 77 conceptos de Notas, Acordes, Intervalos, Escalas y tonalidad, Blues, Afinaciones, Ritmo y Tablatura, con buscador en español y en inglés (sin importar tildes). Cada ficha tiene su **esquema** (un trozo de mástil, un diagrama de acorde, una tablatura, un patrón de rasgueo o el pulso del metrónomo, que suenan al tocarlos) y **Escuchar**. Solo «Nombres de las notas» no lleva esquema: es una equivalencia de nombres, no un lugar del mástil. Las palabras subrayadas con puntos abren su ficha en un panel.
 - **Ajustes** completos: notación, alteraciones, tema (oscuro por defecto, claro o automático), mástil, sonido, volumen, voz, afinación por defecto y copia de tus datos.
 - **Perfil** provisional con racha, días practicados y tiempo total, y **Acerca de**.
 - **Página de prueba** (Ajustes → App): mástil en vertical u horizontal, diagramas de los 14 acordes, rasgueo y arpegio, voz y pulso.

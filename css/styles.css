@@ -1327,3 +1327,23 @@ p { margin: 0 0 .75em; }
 .chords__no-open { display: grid; justify-items: center; gap: 6px; max-width: 280px; padding: 16px; border-radius: var(--radius); background: var(--surface); }
 .chords__tones { font-size: 1.6rem; font-weight: 800; }
 .chords__no-open-text { color: var(--text-muted); font-weight: 700; text-align: center; }
+
+/* Blues de 12 compases (Fase 6): tres filas de cuatro compases. */
+.blues-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.blues-bar { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 64px; padding: 6px 4px; border-radius: var(--radius-sm); background: var(--surface); }
+.blues-bar.btn { flex-direction: column; }
+.blues-bar__num { justify-self: start; color: var(--text-muted); font-size: .75rem; font-weight: 700; line-height: 1; }
+.blues-bar__roman { color: var(--text-muted); font-size: .8rem; font-weight: 800; min-height: 1em; }
+.blues-bar__chord { font-size: 1.1rem; font-weight: 800; }
+.blues-bar__chord .nl-alt { font-size: .7em; }
+.blues-bar.is-question { box-shadow: inset 0 0 0 2px var(--amber); }
+.blues-bar.is-question .blues-bar__chord { color: var(--amber-text); }
+.blues-bar.is-correct, .blues-bar.is-answer { box-shadow: inset 0 0 0 2px var(--correct); }
+.blues-bar.is-active { background: var(--amber); color: var(--on-amber); }
+.blues-bar.is-active .blues-bar__num, .blues-bar.is-active .blues-bar__roman { color: var(--on-amber); }
+
+/* Consulta del blues: licks con su tablatura. */
+.lick-list { display: grid; gap: 12px; }
+.lick-card { display: grid; gap: 6px; }
+.lick-card__title { margin: 0; font-size: 1.05rem; }
+.lick-card__target { margin: 0; color: var(--text-muted); }

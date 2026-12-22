@@ -32,6 +32,7 @@ import { UI_TEXTS } from '../data/concepts.js';
 import { store, settings } from '../state.js';
 import { KeyChords, ProgressionSlots } from '../ui/key-chords.js';
 import { ScaleBuilder } from '../ui/scale-builder.js';
+import { BluesGrid } from '../ui/blues-grid.js';
 import { playSequence, strum, playEvents } from '../audio/synth.js';
 import { icon } from '../ui/icons.js';
 
@@ -65,6 +66,8 @@ export function exerciseCtx(tuning, extra = {}) {
     keyChords: (data) => KeyChords(data),
     /** Casillas de una progresión con el acorde que falta («?»). */
     progressionSlots: (chords, missing) => ProgressionSlots(chords, missing),
+    /** La cuadrícula del blues de 12 compases (ui/blues-grid.js). */
+    bluesGrid: (bars, opts) => BluesGrid(bars, opts),
     /** Las casillas de «Construye la escala» con sus opciones (ui/scale-builder.js). */
     scaleBuilder: (opts) => ScaleBuilder(opts),
     ...extra,

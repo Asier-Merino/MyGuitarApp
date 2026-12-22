@@ -21,6 +21,12 @@
 //     { select: 'intervals', string, fret, intervals: [{ semitones, string? }] }
 //                                              un punto de partida y las notas a esos semitonos
 //                                              por encima, en su cuerda o en la indicada
+//     { select: 'box', key, box, scale }        una caja de la pentatónica (5.3): scale 'minorPentatonic'
+//                                              (key = fundamental menor), 'blues' (con sus blue notes)
+//                                              o 'majorPentatonic' (key = fundamental mayor)
+//     { select: 'pentatonic-neck', key, scale } esa escala en todo el rango (mismas escalas)
+//     { select: 'targets', key, box }          en una caja de La menor… (key = tonalidad del blues),
+//                                              las fundamentales del I, el IV y el V, con su grado
 //   highlight (opcional): 'natural-semitones' (Mi–Fa y Si–Do) · 'changed' (cuerdas que cambian
 //     respecto a la estándar) · 'accidentals' (notas con sostenido o bemol) · 'start' (el
 //     punto de partida de 'unison', 'octaves' o 'sound') · 'gap' (en 'five-fret-rule', las parejas
@@ -33,6 +39,7 @@
 // diagram (type 'chord'): { chord: id, compare?: id o lista (acordes al lado), colorBy?: 'function' }
 // diagram (type 'strum'): { pattern: id de strum-patterns.js, chord?: id }  patrón de rasgueo
 // diagram (type 'tab'): { tab (formato de js/core/tab.js), bpm? }
+// diagram (type 'blues'): { key, variant }  la cuadrícula de 12 compases (5.4) con sus acordes
 // diagram (type 'key'): { key, progressions?: [[grados]] }  los 7 acordes de la tonalidad con su
 //   grado y, debajo, progresiones por grados que se pueden escuchar (keyDiagram)
 
@@ -43,8 +50,11 @@ import { getTuning, standardTuningOf } from '../data/tunings.js';
 import { getChord } from '../data/chords.js';
 import { keyScale, keyChords, majorScalePosition } from './keys.js';
 import { keyProgression } from './progressions.js';
+import { minorPentatonicBox, majorPentatonicBox, bluesScaleBox, scaleOnNeck, scaleSpellings } from './pentatonic.js';
+import { bluesBars, bluesChord } from './blues.js';
+import { majorScaleSpelling } from './notation.js';
 
-export const DIAGRAM_TYPES = Object.freeze(['fretboard', 'chord', 'tab', 'beats', 'strum', 'key']);
+export const DIAGRAM_TYPES = Object.freeze(['fretboard', 'chord', 'tab', 'beats', 'strum', 'key', 'blues']);
 
 const NATURAL_PCS = Object.freeze(Object.values(LETTER_PC).sort((a, b) => a - b));
 
@@ -110,6 +120,28 @@ function selectPositions(diagram, concept, tuning, opts) {
     }
     case 'scale-position':
       return majorScalePosition(points.key, opts).notes.map((n) => ({ string: n.string, fret: n.fret, spelling: n.spelling, start: n.degree === 1 }));
+    case 'box': {
+      const spell = scaleSpellings(points.key, points.scale, opts);
+      const box = points.scale === 'majorPentatonic' ? majorPentatonicBox(points.key, points.box)
+        : points.scale === 'blues' ? bluesScaleBox(points.key, points.box) : minorPentatonicBox(points.key, points.box);
+      return box.map((p) => ({ string: p.string, fret: p.fret, start: p.pc === points.key, blue: Boolean(p.blue), spelling: spell.find((x) => x.pc === p.pc).spelling }));
+    }
+    case 'pentatonic-neck': {
+      const spell = scaleSpellings(points.key, points.scale, opts);
+      return scaleOnNeck(points.key, points.scale, { fromFret, toFret }).map((p) => {
+        const note = spell.find((x) => x.pc === p.pc);
+        return { string: p.string, fret: p.fret, start: p.pc === points.key, blue: note.semitones === 6, spelling: note.spelling };
+      });
+    }
+    case 'targets': {
+      // Las fundamentales del I, el IV y el V (5.4) que caen en la caja de la pentatónica menor.
+      const degrees = ['I', 'IV', 'V'].map((roman) => ({ roman, root: bluesChord(points.key, roman).root }));
+      const spell = majorScaleSpelling(points.key, opts);
+      return minorPentatonicBox(points.key, points.box).flatMap((p) => {
+        const d = degrees.find((x) => x.root === p.pc);
+        return d ? [{ string: p.string, fret: p.fret, text: d.roman, spelling: spell[[0, 3, 4][degrees.indexOf(d)]] }] : [];
+      });
+    }
     case 'intervals': {
       const startMidi = midiAt(points.string, points.fret, tuning);
       return [
@@ -137,7 +169,7 @@ export function fretboardDiagramPoints(concept, opts = {}) {
   const root = diagram.colorBy === 'function' ? tuningData.name.root : undefined;
   if (diagram.colorBy === 'function' && root === undefined) throw new Error(`${concept.id}: la afinación no tiene nota de nombre`);
 
-  const points = selectPositions(diagram, concept, tuning, opts).map(({ string, fret, start, gap, spelling, semitones }) => {
+  const points = selectPositions(diagram, concept, tuning, opts).map(({ string, fret, start, gap, spelling, semitones, blue, text }) => {
     if (!Number.isInteger(fret) || fret < diagram.fromFret || fret > diagram.toFret) {
       throw new RangeError(`${concept.id}: cuerda ${string}, traste ${fret} fuera del esquema`);
     }
@@ -150,10 +182,12 @@ export function fretboardDiagramPoints(concept, opts = {}) {
     if (diagram.highlight === 'start' && start) color = 'amber';
     if (diagram.highlight === 'gap' && gap !== undefined && gap !== RULE_GAP) color = 'amber';
     if (root !== undefined) color = noteFunction(root, pc);
-    if (diagram.colorBy === 'scale') color = start ? 'root' : 'other';
+    if (diagram.colorBy === 'scale') color = start ? 'root' : blue ? 'blue' : 'other';
+    if (text) color = 'amber';
     const point = { string, fret, midi, pc, color, root };
     if (spelling) point.spelling = spelling;
     if (diagram.labels === 'intervals') point.text = semitones === 0 ? 'R' : intervalInfo(semitones).abbr;
+    if (text) point.text = text;
     return point;
   });
   return { tuning, points };
@@ -181,4 +215,14 @@ export function keyDiagram(diagram, opts = {}) {
   const chords = keyProgression(diagram.key, keyChords(diagram.key, opts).map((c) => c.roman), opts);
   const progressions = (diagram.progressions ?? []).map((degrees) => ({ degrees, chords: keyProgression(diagram.key, degrees, opts) }));
   return { chords, progressions };
+}
+
+/**
+ * Esquema de un blues de 12 compases (type 'blues'): [{ bar, roman, root, quality, spelling }],
+ * con cada acorde escrito con el deletreo de la tonalidad (en La: La7, Re7 y Mi7).
+ */
+export function bluesDiagram(diagram, opts = {}) {
+  const spell = majorScaleSpelling(diagram.key, opts);
+  const index = { I: 0, IV: 3, V: 4 };
+  return bluesBars(diagram.key, diagram.variant).map((b) => ({ ...b, spelling: spell[index[b.roman]] }));
 }

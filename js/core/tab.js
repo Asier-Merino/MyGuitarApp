@@ -157,10 +157,22 @@ export function plainPieces(tab) {
 
 /* ----- Colocación en líneas ----- */
 
-/** Instante de cada evento (en corcheas desde el principio). */
-export function eventTimes(tab) {
+/**
+ * Con swing (BUILD_PLAN 5.5, corcheas en proporción 2:1): el instante, en corcheas rectas, al
+ * que suena un punto escrito en `t` corcheas. La primera corchea de cada tiempo dura 2/3 del
+ * tiempo y la segunda, 1/3: la del «y» suena en 4/3 en lugar de en 1.
+ */
+export function swingTime(t) {
+  const beat = Math.floor(t / 2);
+  const frac = t - 2 * beat;
+  const inBeat = frac <= 1 ? frac * (2 / 3) : 2 / 3 + (frac - 1) * (1 / 3);
+  return 2 * (beat + inBeat);
+}
+
+/** Instante de cada evento (en corcheas desde el principio), con swing si se pide. */
+export function eventTimes(tab, { swing = false } = {}) {
   let t = 0;
-  return tab.events.map((ev) => { const start = t; t += ev.dur; return start; });
+  return tab.events.map((ev) => { const start = t; t += ev.dur; return swing ? swingTime(start) : start; });
 }
 
 export const TAB_LAYOUT = Object.freeze({ unit: 34, minCol: 22, gap: 14 });
@@ -320,19 +332,20 @@ export function soundingMidi(note, tuning) {
 /**
  * Notas con su instante y duración en segundos, agrupadas en "pulsaciones": una pulsación
  * es una nota pulsada más las que le siguen ligadas o deslizadas en la misma cuerda (que no se
- * vuelven a pulsar). speed: 1, 0,75 o 0,5 (cambia el tempo, no la altura).
+ * vuelven a pulsar). speed: 1, 0,75 o 0,5 (cambia el tempo, no la altura). swing: corcheas 2:1.
  * Devuelve [{ string, start, dur, midi, tech, ghost, palmMute, letRing, harmonic, dead, segments, events }]
  *   segments: [{ start, dur, offset, tech, linkToNext }] con offset en semitonos respecto a la nota pulsada.
  */
-export function tabTimeline(tab, { bpm, speed = 1, tuning }) {
+export function tabTimeline(tab, { bpm, speed = 1, tuning, swing = false }) {
   const eighth = 60 / (bpm * speed) / 2;
-  const times = eventTimes(tab);
+  const written = eventTimes(tab);
+  const at = (t) => (swing ? swingTime(t) : t);
   const inSpan = (type, i) => (tab.spans ?? []).some((s) => s.type === type && i >= s.from && i <= s.to);
   const plucks = [];
   const open = new Map(); // cuerda → pulsación que sigue ligada
   tab.events.forEach((ev, i) => {
-    const start = times[i] * eighth;
-    const dur = ev.dur * eighth;
+    const start = at(written[i]) * eighth;
+    const dur = (at(written[i] + ev.dur) - at(written[i])) * eighth;
     for (const n of ev.notes) {
       const chained = open.get(n.string);
       const linkToNext = LINK_TECHS.includes(n.tech?.type);

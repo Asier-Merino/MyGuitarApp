@@ -19,6 +19,7 @@ import { renderLesson } from './screens/lesson.js';
 import { renderNotesReference } from './modules/notes/reference-view.js';
 import { renderChordsReference } from './modules/chords/reference-view.js';
 import { renderKeysReference } from './modules/theory/reference-view.js';
+import { renderBluesReference } from './modules/blues/reference-view.js';
 import { renderTunings } from './modules/tunings/tunings-view.js';
 import { renderMetronome } from './modules/tools/metronome-view.js';
 import { renderDev } from './modules/dev/dev-view.js';
@@ -59,6 +60,7 @@ const REFERENCES = {
   notas: renderNotesReference,
   acordes: renderChordsReference,
   tonalidad: renderKeysReference,
+  blues: renderBluesReference,
 };
 
 const VIEWS = {

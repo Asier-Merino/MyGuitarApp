@@ -1,6 +1,6 @@
 // Service worker: guarda la app para usarla sin conexión.
 // Incrementa CACHE_VERSION en cada despliegue que cambie archivos de la app.
-const CACHE_VERSION = 12;
+const CACHE_VERSION = 13;
 const CACHE_PREFIX = 'myguitarapp-';
 const CACHE_NAME = `${CACHE_PREFIX}v${CACHE_VERSION}`;
 
@@ -22,13 +22,16 @@ const ASSETS = [
   './js/audio/strum-player.js',
   './js/audio/synth.js',
   './js/audio/tab-player.js',
+  './js/core/blues.js',
   './js/core/diagrams.js',
   './js/core/ear.js',
   './js/core/fretboard-model.js',
   './js/core/glossary.js',
   './js/core/history.js',
   './js/core/keys.js',
+  './js/core/licks.js',
   './js/core/notation.js',
+  './js/core/pentatonic.js',
   './js/core/progressions.js',
   './js/core/random.js',
   './js/core/rhythm.js',
@@ -37,10 +40,13 @@ const ASSETS = [
   './js/core/tab.js',
   './js/core/theory.js',
   './js/core/warmup.js',
+  './js/data/blues.js',
   './js/data/chords.js',
   './js/data/concepts.js',
+  './js/data/licks.js',
   './js/data/modules.js',
   './js/data/progressions.js',
+  './js/data/scales.js',
   './js/data/strum-patterns.js',
   './js/data/tunings.js',
   './js/engine/chord-runner.js',
@@ -56,6 +62,9 @@ const ASSETS = [
   './js/engine/wake-lock.js',
   './js/engine/warmup-runner.js',
   './js/main.js',
+  './js/modules/blues/common.js',
+  './js/modules/blues/reference-view.js',
+  './js/modules/blues/theory-exercises.js',
   './js/modules/chords/common.js',
   './js/modules/chords/practice-exercises.js',
   './js/modules/chords/reference-view.js',
@@ -94,6 +103,7 @@ const ASSETS = [
   './js/state.js',
   './js/storage.js',
   './js/ui/beats.js',
+  './js/ui/blues-grid.js',
   './js/ui/chord-diagram.js',
   './js/ui/components.js',
   './js/ui/concept-diagram.js',

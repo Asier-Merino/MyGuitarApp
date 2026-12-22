@@ -3,7 +3,7 @@
 // altura, porque la síntesis se programa con otro tempo) y avisa de la nota que suena para
 // moverla con el cursor. Cada técnica suena como se describe en js/core/tab.js y synth.js.
 
-import { tabTimeline, pitchCurve, eventTimes } from '../core/tab.js';
+import { tabTimeline, pitchCurve, eventTimes, swingTime } from '../core/tab.js';
 import { playPluck, playHarmonic, playDeadNote, audioNow } from './synth.js';
 
 const GHOST_GAIN = 0.3;
@@ -13,13 +13,13 @@ const LEAD_S = 0.08;
  * Toca una tablatura. onStep(eventIndex) cuando empieza cada evento; onEnd() al terminar.
  * Devuelve la función que la para (o null si no hay sonido).
  */
-export function playTab(tab, { bpm, speed = 1, tuning, onStep, onEnd }) {
+export function playTab(tab, { bpm, speed = 1, tuning, swing = false, onStep, onEnd }) {
   const now = audioNow();
   if (now === null) return null;
   const t0 = now + LEAD_S;
   const stops = [];
   const timers = [];
-  for (const p of tabTimeline(tab, { bpm, speed, tuning })) {
+  for (const p of tabTimeline(tab, { bpm, speed, tuning, swing })) {
     const when = t0 + p.start;
     let stop = null;
     if (p.dead) stop = playDeadNote({ when });
@@ -39,9 +39,11 @@ export function playTab(tab, { bpm, speed = 1, tuning, onStep, onEnd }) {
     if (stop) stops.push(stop);
   }
   const eighth = 60 / (bpm * speed) / 2;
-  const times = eventTimes(tab);
+  const times = eventTimes(tab, { swing });
   times.forEach((t, i) => timers.push(setTimeout(() => onStep?.(i), (LEAD_S + t * eighth) * 1000)));
-  const total = times.at(-1) + tab.events.at(-1).dur;
+  const written = eventTimes(tab);
+  const end = written.at(-1) + tab.events.at(-1).dur;
+  const total = swing ? swingTime(end) : end;
   let done = false;
   timers.push(setTimeout(() => { done = true; onEnd?.(); }, (LEAD_S + total * eighth) * 1000 + 150));
   return () => {
