@@ -3,7 +3,7 @@
 
 import { store, settings } from '../state.js';
 import { LEVEL_IDS } from '../data/modules.js';
-import { allowedTunings, DEFAULT_TUNING_ID } from '../data/tunings.js';
+import { allowedTunings, getTuning, standardTuningOf } from '../data/tunings.js';
 import { historyEntry, updateRecord, normalizeDuration } from '../core/session.js';
 import { recordResult } from '../core/stats.js';
 import { normalizeMetronome } from '../core/rhythm.js';
@@ -54,14 +54,16 @@ export function exerciseOptions(exercise, saved = {}, level = LEVEL_IDS[0]) {
 
 /**
  * Preparación de un ejercicio: el último nivel, afinación, duración y opciones usados, o los
- * valores iniciales (7.6: la afinación por defecto de Ajustes si el ejercicio la admite).
+ * valores iniciales (7.6: la afinación por defecto de Ajustes si el ejercicio la admite; si no,
+ * la estándar del instrumento).
  */
 export function exerciseSetup(exercise) {
   const saved = store.data.setups[exercise.id] ?? {};
-  const allowed = allowedTunings(exercise.tunings);
+  const instrument = settings.get('instrument');
+  const allowed = allowedTunings(exercise.tunings, instrument);
   const isAllowed = (id) => allowed.some((t) => t.id === id);
   const level = LEVEL_IDS.includes(saved.level) ? saved.level : LEVEL_IDS[0];
-  let tuning = DEFAULT_TUNING_ID;
+  let tuning = standardTuningOf(instrument).id;
   if (isAllowed(saved.tuning)) tuning = saved.tuning;
   else if (isAllowed(settings.get('defaultTuning'))) tuning = settings.get('defaultTuning');
   const duration = exercise.duration
@@ -91,9 +93,13 @@ export function takePendingRound(exerciseId) {
 
 /* ----- Registro ----- */
 
-/** Guarda una ronda en el registro de sesiones (6.6.13). Devuelve la entrada. */
+/**
+ * Guarda una ronda en el registro de sesiones (6.6.13), con el instrumento de su afinación
+ * (Fase 5.5). Devuelve la entrada.
+ */
 export function saveRound(data) {
-  const entry = historyEntry(data);
+  const instrument = getTuning(data.tuning)?.instrument ?? settings.get('instrument');
+  const entry = historyEntry({ ...data, instrument });
   store.update((d) => { d.history.push(entry); });
   return entry;
 }

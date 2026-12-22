@@ -26,7 +26,7 @@ import { currentStreak } from '../core/history.js';
 import { fillTemplate } from '../core/glossary.js';
 import { midiAt } from '../core/fretboard-model.js';
 import { mod12 } from '../core/theory.js';
-import { getTuning, DEFAULT_TUNING_ID } from '../data/tunings.js';
+import { getTuning, standardTuningOf } from '../data/tunings.js';
 import { LEVELS } from '../data/modules.js';
 import { UI_TEXTS } from '../data/concepts.js';
 import { store, settings } from '../state.js';
@@ -45,13 +45,15 @@ export const streakText = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
 
 /** Etiqueta "Afinación: …" si no es la estándar (6.6.8 y 7.6). */
 export function tuningTag(tuning) {
-  if (tuning.id === DEFAULT_TUNING_ID) return null;
+  if (tuning.id === standardTuningOf(tuning.instrument)?.id) return null;
   return h('p', { class: 'tuning-tag' }, 'Afinación: ', TuningName(tuning));
 }
 
 /** Herramientas de dibujo que reciben los ejercicios en render(item, container, ctx). */
 export function exerciseCtx(tuning, extra = {}) {
   return {
+    /** MIDI de las cuerdas al aire de la afinación de la ronda. */
+    tuning: tuning.midi,
     fretboard: (opts) => Fretboard({ tuning: tuning.midi, ...opts }),
     noteLabel: (pc, opts) => NoteLabel(pc, opts),
     text: (text, className) => h('p', { class: className }, text),

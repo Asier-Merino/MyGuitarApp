@@ -16,7 +16,7 @@ import { saveRound, saveRecord } from './rounds.js';
 import { keepScreenOn, releaseScreen } from './wake-lock.js';
 import { createRng } from '../core/random.js';
 import { formatClock, UNLIMITED } from '../core/session.js';
-import { lapBeats, SLOW_DOWN_STEP } from '../core/warmup.js';
+import { SLOW_DOWN_STEP } from '../core/warmup.js';
 import { clampBpm } from '../core/rhythm.js';
 import { getTuning } from '../data/tunings.js';
 import { richText } from '../ui/term.js';
@@ -25,9 +25,9 @@ import { UI_TEXTS } from '../data/concepts.js';
 import { createMetronome } from '../audio/metronome.js';
 
 export function runWarmup(view, { exercise, level, tuningId, duration, options = {}, nav, onRepeat }) {
-  const plan = exercise.generate(exercise.levels[level], createRng(), { options, level, accidentals: settings.get('accidentals') });
-  const ramps = Boolean(plan.rampEveryLaps);
   const tuning = getTuning(tuningId);
+  const plan = exercise.generate(exercise.levels[level], createRng(), { options, level, tuning: tuning.midi, accidentals: settings.get('accidentals') });
+  const ramps = Boolean(plan.rampEveryLaps);
   const lapLength = plan.tab.events.length;
   const roundMs = duration === UNLIMITED ? null : duration * 1000;
   const pauses = new Set();
@@ -92,7 +92,7 @@ export function runWarmup(view, { exercise, level, tuningId, duration, options =
     bpm: plan.startBpm,
     beatsPerBar: 4,
     perBeat: plan.notesPerBeat,
-    ...(ramps ? { ramp: { everyBeats: plan.rampEveryLaps * lapBeats(plan.variant, plan.notesPerBeat), step: plan.rampStep } } : {}),
+    ...(ramps ? { ramp: { everyBeats: plan.rampEveryLaps * plan.lapBeats, step: plan.rampStep } } : {}),
   });
   if (ramps) drawRamp();
   drawLaps();

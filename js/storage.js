@@ -1,13 +1,14 @@
 // Persistencia en localStorage con esquema versionado. Todos los accesos van en try/catch:
 // si localStorage no está disponible, se usa memoria (los datos no se conservan).
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const STORAGE_KEY = 'myguitarapp';
 const EXPORT_APP_ID = 'myguitarapp';
 
 /**
  * Todo lo que guarda la app (BUILD_PLAN 6.9). La exportación lo incluye todo.
- * settings: ajustes · stats: estadísticas por clave · history: registro de sesiones
+ * settings: ajustes · stats: estadísticas por clave · history: registro de sesiones (cada
+ * ronda con su instrumento, desde la versión 4)
  * records: récords · lessons: lecciones completadas · progressions: "Mis progresiones"
  * setups: último nivel, afinación, duración y opciones de cada ejercicio
  * tools: ajustes de las herramientas (Metrónomo: tempo, compás y subdivisión)
@@ -36,6 +37,14 @@ const MIGRATIONS = {
   1: (d) => ({ records: {}, lessons: {}, progressions: [], setups: {}, ...d, schemaVersion: 2 }),
   // 2 → 3 (Fase 1B): ajustes de las herramientas (Metrónomo).
   2: (d) => ({ tools: {}, ...d, schemaVersion: 3 }),
+  // 3 → 4 (Fase 5.5): cada ronda del registro guarda su instrumento; las de antes, de guitarra.
+  3: (d) => ({
+    ...d,
+    history: Array.isArray(d.history)
+      ? d.history.map((e) => (isPlainObject(e) && e.instrument === undefined ? { ...e, instrument: 'guitar' } : e))
+      : d.history,
+    schemaVersion: 4,
+  }),
 };
 
 function normalize(d) {

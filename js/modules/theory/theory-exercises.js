@@ -9,7 +9,7 @@ import {
 } from '../../core/keys.js';
 import { keyProgression, keyChordMidis, progressionSound } from '../../core/progressions.js';
 import { KEY_PROGRESSIONS } from '../../data/progressions.js';
-import { STANDARD_TUNING } from '../../core/fretboard-model.js';
+import { STANDARD_TUNING, stringsOf } from '../../core/fretboard-model.js';
 import { mod12 } from '../../core/theory.js';
 import { spellingPc } from '../../core/notation.js';
 import { pickWeighted } from '../../core/stats.js';
@@ -258,11 +258,12 @@ export const INTERVAL_FRETS = Object.freeze({ from: 0, to: 12 });
 /** Todas las parejas de puntos a `semitones` (el 2 más agudo), dentro de los trastes 0–12. */
 export function intervalPairs(semitones, strings, tuning = STANDARD_TUNING) {
   const pairs = [];
-  for (let s1 = 1; s1 <= 6; s1++) {
+  const all = stringsOf(tuning);
+  for (const s1 of all) {
     for (let f1 = INTERVAL_FRETS.from; f1 <= INTERVAL_FRETS.to; f1++) {
       const midi2 = tuning[s1] + f1 + semitones;
-      const targets = strings === 'same' ? [s1] : strings === 'near' ? [s1 - 1, s1, s1 + 1] : [1, 2, 3, 4, 5, 6];
-      for (const s2 of targets.filter((s) => s >= 1 && s <= 6)) {
+      const targets = strings === 'same' ? [s1] : strings === 'near' ? [s1 - 1, s1, s1 + 1] : all;
+      for (const s2 of targets.filter((s) => all.includes(s))) {
         const f2 = midi2 - tuning[s2];
         if (f2 >= INTERVAL_FRETS.from && f2 <= INTERVAL_FRETS.to) pairs.push({ s1, f1, s2, f2, midi1: tuning[s1] + f1, midi2 });
       }
@@ -288,11 +289,11 @@ export const whichIntervalOnNeck = base('que-intervalo', {
   prompt: INTERVAL.prompt,
   levels: INTERVAL_LEVELS,
 
-  generate(params, rng, { stats = {}, previousKey = null, now = Date.now(), accidentals = 'sharp', round = {} }) {
+  generate(params, rng, { stats = {}, previousKey = null, now = Date.now(), accidentals = 'sharp', round = {}, tuning = STANDARD_TUNING }) {
     const choices = withoutStreak(params.intervals, round.answers);
     const item = fresh(() => {
       const semitones = pickWeighted(choices, { keyOf: (s) => `interval:${s}`, stats, rng, now });
-      const all = intervalPairs(semitones, params.strings);
+      const all = intervalPairs(semitones, params.strings, tuning);
       // Desde Intermedio, un tercio de las veces en la misma cuerda y el resto entre cuerdas.
       const same = all.filter((p) => p.s1 === p.s2);
       const other = all.filter((p) => p.s1 !== p.s2);

@@ -83,6 +83,10 @@ Se apoya en los cimientos de la Fase 5.5. Conviene que un bajista revise el cont
 - **Módulos compartidos funcionando en bajo**: Notas del mástil, Escala y tonalidad, Oído, Calentamiento (con la variante de digitación habitual en el bajo para las posiciones graves), Metrónomo y Glosario (con conceptos propios del bajo).
 - **Progreso separado por instrumento** en Perfil.
 - Los módulos propios del bajo aparecen como "Próximamente".
+- **Lo que la Fase 5.5 dejó para aquí** (auditoría aprobada por el usuario):
+  - Textos que nombran la 6ª cuerda, «6 cuerdas» o el paso Sol–Si (glosario, lecciones, fichas y frases de los ejercicios): versión para el bajo.
+  - Nombres de las opciones de cuerdas («6ª y 5ª», «Cuerda: 6ª…») según el instrumento.
+  - Récord del Calentamiento separado por instrumento (su clave no incluye la afinación).
 
 ### Fase B2 — Módulos propios del bajo
 - **Arpegios**: notas de las tríadas y de los acordes de séptima, y sus formas en 4 cuerdas (sustituye a Acordes y rasgueo).

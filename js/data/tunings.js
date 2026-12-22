@@ -1,5 +1,7 @@
 // Las 7 afinaciones de la app (BUILD_PLAN 4.2), validadas por el usuario.
-// midi: nota MIDI de cada cuerda al aire (1 = Mi aguda … 6 = Mi grave).
+// midi: nota MIDI de cada cuerda al aire (1 = la más aguda … N = la más grave). El número de
+// cuerdas sale de aquí (Fase 5.5): la app no da por hecho que haya 6.
+// instrument: 'guitar' o 'bass' (las 7 de ahora son de guitarra).
 // Los nombres de las notas y la línea de cambios se calculan; aquí solo hay MIDI.
 //
 // name: el nombre se compone con la nota `root` (que se muestra con NoteLabel) y `suffix`,
@@ -9,17 +11,23 @@
 
 import { noteName } from '../core/notation.js';
 
+/** Instrumentos que admite el modelo (BUILD_PLAN, Fase 5.5): guitarra de 6 cuerdas y bajo de 4. */
+export const INSTRUMENT_IDS = Object.freeze(['guitar', 'bass']);
+export const DEFAULT_INSTRUMENT = 'guitar';
+
 export const TUNING_GROUPS = Object.freeze([
   { id: 'standard', title: 'Estándar y bajadas' },
   { id: 'drop', title: 'Drop' },
   { id: 'open', title: 'Slide (abiertas)' },
 ].map(Object.freeze));
 
-const t = (id, group, name, [s6, s5, s4, s3, s2, s1], { accidentals = 'sharp', concept }) => Object.freeze({
+/** Afinación a partir de sus cuerdas al aire de la más grave a la más aguda (6→1 en la guitarra). */
+const t = (id, group, name, lowToHigh, { accidentals = 'sharp', concept, instrument = DEFAULT_INSTRUMENT }) => Object.freeze({
   id,
   group,
+  instrument,
   name: Object.freeze(name),
-  midi: Object.freeze({ 1: s1, 2: s2, 3: s3, 4: s4, 5: s5, 6: s6 }),
+  midi: Object.freeze(Object.fromEntries(lowToHigh.map((midi, i) => [lowToHigh.length - i, midi]))),
   accidentals,
   concept,
 });
@@ -44,6 +52,17 @@ export function getTuning(id) {
 
 export const STANDARD = getTuning('standard');
 
+/** Instrumentos que ya tienen afinaciones en la app (los únicos que se pueden elegir). */
+export const AVAILABLE_INSTRUMENTS = Object.freeze(INSTRUMENT_IDS.filter((i) => TUNINGS.some((x) => x.instrument === i)));
+
+/** Afinaciones de un instrumento. */
+export const instrumentTunings = (instrument = DEFAULT_INSTRUMENT) => TUNINGS.filter((x) => x.instrument === instrument);
+
+/** Afinación de referencia de un instrumento: la primera del grupo "estándar" (Mi estándar en la guitarra). */
+export function standardTuningOf(instrument = DEFAULT_INSTRUMENT) {
+  return instrumentTunings(instrument).find((x) => x.group === 'standard') ?? null;
+}
+
 /** Nombre como texto plano (para títulos, voz y lectores de pantalla). */
 export function tuningNameText(tuning, { notation = 'es', accidentals = 'sharp' } = {}) {
   const { name } = tuning;
@@ -51,9 +70,14 @@ export function tuningNameText(tuning, { notation = 'es', accidentals = 'sharp' 
   return `${noteName(name.root, { notation, accidentals })} ${name.suffix}`;
 }
 
-/** Afinaciones que admite un ejercicio: 'standard' | 'any' | lista de ids (BUILD_PLAN 7.6). */
-export function allowedTunings(spec = 'standard') {
-  if (spec === 'any') return TUNINGS;
-  if (Array.isArray(spec)) return TUNINGS.filter((x) => spec.includes(x.id));
-  return [STANDARD];
+/**
+ * Afinaciones que admite un ejercicio con un instrumento: 'standard' (la de referencia del
+ * instrumento) | 'any' (todas las del instrumento) | lista de ids (BUILD_PLAN 7.6).
+ */
+export function allowedTunings(spec = 'standard', instrument = DEFAULT_INSTRUMENT) {
+  const own = instrumentTunings(instrument);
+  if (spec === 'any') return own;
+  if (Array.isArray(spec)) return own.filter((x) => spec.includes(x.id));
+  const standard = standardTuningOf(instrument);
+  return standard ? [standard] : [];
 }

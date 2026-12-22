@@ -10,7 +10,7 @@ import { BeatsDiagram } from '../../ui/beats.js';
 import { tuningRow, openTuningPicker } from '../../ui/tuning-picker.js';
 import { TUNINGS, getTuning } from '../../data/tunings.js';
 import { CHORDS, getChord } from '../../data/chords.js';
-import { shapeNotes } from '../../core/fretboard-model.js';
+import { shapeNotes, lowToHigh } from '../../core/fretboard-model.js';
 import { spell, spokenName } from '../../core/notation.js';
 import { createRng } from '../../core/random.js';
 import { speak, speechSupported, primeSpeech } from '../../engine/speech.js';
@@ -38,7 +38,7 @@ export function renderDev(view, params, nav) {
     const range = RANGES.find((r) => r.value === state.range);
     const tuning = getTuning(state.tuning);
     const positions = [];
-    for (const string of [6, 5, 4, 3, 2, 1]) for (let fret = range.from; fret <= range.to; fret++) positions.push({ string, fret });
+    for (const string of lowToHigh(tuning.midi)) for (let fret = range.from; fret <= range.to; fret++) positions.push({ string, fret });
     render(boardBox,
       segmented({
         label: 'Orientación',

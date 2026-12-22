@@ -13,7 +13,7 @@ import { FunctionLegend } from '../../ui/concept-diagram.js';
 import { richText } from '../../ui/term.js';
 import { KEY_LEVELS, MAJOR_STEPS, ROMANS, keyScale, keyRootSpelling, majorScalePosition } from '../../core/keys.js';
 import { keyProgression, keyChordMidis, noOpenKind } from '../../core/progressions.js';
-import { midiAt } from '../../core/fretboard-model.js';
+import { midiAt, lowToHigh } from '../../core/fretboard-model.js';
 import { mod12 } from '../../core/theory.js';
 import { spellingPc } from '../../core/notation.js';
 import { fillTemplate, plainText } from '../../core/glossary.js';
@@ -87,7 +87,7 @@ export function renderKeysReference(view, params, nav) {
 
     const whole = boardView === 'whole';
     const markers = whole
-      ? [6, 5, 4, 3, 2, 1].flatMap((string) => Array.from({ length: 13 }, (_, fret) => fret).flatMap((fret) => {
+      ? lowToHigh().flatMap((string) => Array.from({ length: 13 }, (_, fret) => fret).flatMap((fret) => {
         const note = scale.find((n) => n.pc === mod12(midiAt(string, fret)));
         return note ? [{ string, fret, pc: note.pc, spelling: note.spelling, color: note.degree === 1 ? 'root' : 'other' }] : [];
       }))

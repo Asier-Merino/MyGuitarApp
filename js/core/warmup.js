@@ -1,10 +1,12 @@
-// Calentamiento cromático (BUILD_PLAN 8, Fase 3), sin DOM: un dedo por traste, de la 6ª
-// cuerda a la 1ª y vuelta, en una posición (traste 1 o 5). Decisiones del usuario al empezar
-// la Fase 3: la vuelta va en espejo (la ida al revés: 1-2-3-4 vuelve en 4-3-2-1) y la
-// "araña" alterna dos cuerdas vecinas (dedos 1 y 3 en una, 2 y 4 en la otra).
+// Calentamiento cromático (BUILD_PLAN 8, Fase 3), sin DOM: un dedo por traste, de la cuerda
+// más grave a la 1ª y vuelta (de la 6ª en la guitarra; las cuerdas salen de la afinación), en
+// una posición (traste 1 o 5). Decisiones del usuario al empezar la Fase 3: la vuelta va en
+// espejo (la ida al revés: 1-2-3-4 vuelve en 4-3-2-1) y la "araña" alterna dos cuerdas vecinas
+// (dedos 1 y 3 en una, 2 y 4 en la otra).
 // Cada nota: { string, fret, finger } con fret = posición + dedo − 1.
 
 import { rampedBpm } from './rhythm.js';
+import { lowToHigh, STANDARD_TUNING } from './fretboard-model.js';
 
 /** Orden de los dedos en cada cuerda (ida). La araña se calcula aparte. */
 export const WARMUP_VARIANTS = Object.freeze([
@@ -25,36 +27,35 @@ export const WARMUP_LEVELS = Object.freeze({
 export const RAMP_STEP = 4;
 export const SLOW_DOWN_STEP = 8;
 
-const STRINGS_DOWN = [6, 5, 4, 3, 2, 1];
-
 export const getWarmupVariant = (id) => WARMUP_VARIANTS.find((v) => v.id === id) ?? null;
 
-/** La ida: de la 6ª cuerda a la 1ª. */
-export function warmupOutward(variantId, position) {
+/** La ida: de la cuerda más grave a la 1ª. */
+export function warmupOutward(variantId, position, tuning = STANDARD_TUNING) {
   if (!WARMUP_POSITIONS.includes(position)) throw new RangeError(`Posición no válida: ${position}`);
   const note = (string, finger) => ({ string, fret: position + finger - 1, finger });
+  const strings = lowToHigh(tuning);
   if (variantId === 'spider') {
-    // Parejas de cuerdas vecinas (6ª-5ª, 5ª-4ª … 2ª-1ª): 1 y 3 en la grave, 2 y 4 en la aguda.
-    return STRINGS_DOWN.slice(0, -1).flatMap((low) => [note(low, 1), note(low - 1, 2), note(low, 3), note(low - 1, 4)]);
+    // Parejas de cuerdas vecinas (6ª-5ª, 5ª-4ª … 2ª-1ª en la guitarra): 1 y 3 en la grave, 2 y 4 en la aguda.
+    return strings.slice(0, -1).flatMap((low) => [note(low, 1), note(low - 1, 2), note(low, 3), note(low - 1, 4)]);
   }
   const variant = getWarmupVariant(variantId);
   if (!variant) throw new Error(`Variante desconocida: ${variantId}`);
-  return STRINGS_DOWN.flatMap((string) => variant.fingers.map((finger) => note(string, finger)));
+  return strings.flatMap((string) => variant.fingers.map((finger) => note(string, finger)));
 }
 
 /** Una vuelta completa: la ida y la vuelta en espejo (la ida al revés). */
-export function warmupLap(variantId, position) {
-  const out = warmupOutward(variantId, position);
+export function warmupLap(variantId, position, tuning = STANDARD_TUNING) {
+  const out = warmupOutward(variantId, position, tuning);
   return [...out, ...[...out].reverse()];
 }
 
 /** Tiempos que dura una vuelta con las notas por tiempo del nivel. */
-export const lapBeats = (variantId, notesPerBeat) => warmupLap(variantId, 1).length / notesPerBeat;
+export const lapBeats = (variantId, notesPerBeat, tuning = STANDARD_TUNING) => warmupLap(variantId, 1, tuning).length / notesPerBeat;
 
 /** Tempo tras unos tiempos tocados, con la subida automática del nivel. */
-export function warmupBpm(level, variantId, beatsDone, startBpm = WARMUP_LEVELS[level].startBpm) {
+export function warmupBpm(level, variantId, beatsDone, startBpm = WARMUP_LEVELS[level].startBpm, tuning = STANDARD_TUNING) {
   const p = WARMUP_LEVELS[level];
-  return rampedBpm(startBpm, beatsDone, { everyBeats: p.rampEveryLaps * lapBeats(variantId, p.notesPerBeat), step: RAMP_STEP });
+  return rampedBpm(startBpm, beatsDone, { everyBeats: p.rampEveryLaps * lapBeats(variantId, p.notesPerBeat, tuning), step: RAMP_STEP });
 }
 
 /** Clave del récord de tempo máximo: por variante y por nivel (decisión de la Fase 3). */

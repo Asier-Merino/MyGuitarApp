@@ -4,7 +4,8 @@
 import { h, render, iconButton } from '../ui/components.js';
 import { icon, logo } from '../ui/icons.js';
 import { APP_NAME } from '../version.js';
-import { store } from '../state.js';
+import { store, settings } from '../state.js';
+import { toolsFor } from '../data/modules.js';
 import { practiceTotals, currentStreak } from '../core/history.js';
 import { lastPlayedExercise } from '../engine/rounds.js';
 import { exercisePath, exerciseModuleTitle } from '../engine/exercise-registry.js';
@@ -15,11 +16,6 @@ const MENU = [
   { href: '#/practica', iconName: 'guitar', title: 'Práctica', subtitle: 'Guitarra en mano' },
   { href: '#/afinaciones', iconName: 'tuningFork', title: 'Afinaciones', subtitle: 'Ver las afinaciones' },
   { href: '#/glosario', iconName: 'glossary', title: 'Glosario', subtitle: 'Todos los conceptos' },
-];
-
-/** Herramientas sueltas para tocar (6.6.1). Admite más botones sin rediseñar el Inicio. */
-const TOOLS = [
-  { href: '#/metronomo', iconName: 'metronome', title: 'Metrónomo' },
 ];
 
 /** "Continuar": abre la preparación del último ejercicio hecho, con su nivel y afinación. */
@@ -63,7 +59,7 @@ export function renderHome(view) {
       ),
       h('section', { class: 'home__tools', 'aria-labelledby': 'tools-title' },
         h('h2', { class: 'section-title', id: 'tools-title' }, 'Herramientas'),
-        h('div', { class: 'tools' }, TOOLS.map((t) => h('a', { class: 'btn btn--grey tool-btn', href: t.href },
+        h('div', { class: 'tools' }, toolsFor(settings.get('instrument')).map((t) => h('a', { class: 'btn btn--grey tool-btn', href: t.href },
           h('span', { class: 'tool-btn__icon' }, icon(t.iconName)),
           h('span', {}, t.title),
         ))),

@@ -1,11 +1,39 @@
-// Modelo del mástil (sin DOM). Cuerdas 1 (Mi aguda) a 6 (Mi grave).
+// Modelo del mástil (sin DOM). Una afinación es un objeto { 1..N: MIDI al aire }: la cuerda 1
+// es la más aguda y la N, la más grave (en la guitarra, 1 = Mi aguda y 6 = Mi grave). El número
+// de cuerdas se lee siempre de la afinación (Fase 5.5): nada de aquí da por hecho que haya 6.
 
 import { mod12 } from './theory.js';
 
-/** MIDI de cada cuerda al aire en afinación estándar (BUILD_PLAN 4.2). */
+/** MIDI de cada cuerda al aire en afinación estándar de guitarra (BUILD_PLAN 4.2). */
 export const STANDARD_TUNING = Object.freeze({ 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 });
 
-export const STRINGS = Object.freeze([1, 2, 3, 4, 5, 6]);
+/** Cuerdas de una afinación, de la 1 (aguda) a la N (grave): [1, 2, …, N]. */
+export function stringsOf(tuning = STANDARD_TUNING) {
+  const list = [];
+  for (let s = 1; Number.isInteger(tuning?.[s]); s++) list.push(s);
+  return list;
+}
+
+/** Número de cuerdas de una afinación. */
+export const stringCount = (tuning = STANDARD_TUNING) => stringsOf(tuning).length;
+
+/** Cuerdas de la más grave (N) a la más aguda (1). */
+export const lowToHigh = (tuning = STANDARD_TUNING) => stringsOf(tuning).reverse();
+
+/** Cuerdas de la guitarra en afinación estándar (1 a 6). */
+export const STRINGS = Object.freeze(stringsOf(STANDARD_TUNING));
+
+/**
+ * Cuerdas de un nivel o una opción, según la afinación: 'all' (todas, de la grave a la aguda)
+ * o { low: [desplazamientos] }, contando desde la más grave (0 = la más grave, 1 = la
+ * siguiente…). En la guitarra, { low: [0, 1] } son la 6ª y la 5ª; en un bajo, la 4ª y la 3ª.
+ */
+export function resolveStrings(spec, tuning = STANDARD_TUNING) {
+  const strings = lowToHigh(tuning);
+  if (spec === 'all') return strings;
+  if (Array.isArray(spec?.low)) return spec.low.map((offset) => strings[offset]).filter((s) => s !== undefined);
+  throw new Error(`Cuerdas no válidas: ${JSON.stringify(spec)}`);
+}
 
 export const FRET_RANGE = Object.freeze({ from: 0, to: 12 });
 /** Rango ampliado para CAGED y pentatónicas. */
@@ -21,12 +49,12 @@ export const FRET_INLAYS = Object.freeze([
   { fret: 15, double: false },
 ].map(Object.freeze));
 
-function checkString(string) {
-  if (!STRINGS.includes(string)) throw new RangeError(`Cuerda no válida: ${string}`);
+function checkString(string, tuning = STANDARD_TUNING) {
+  if (!Number.isInteger(string) || !Number.isInteger(tuning?.[string])) throw new RangeError(`Cuerda no válida: ${string}`);
 }
 
 export function midiAt(string, fret, tuning = STANDARD_TUNING) {
-  checkString(string);
+  checkString(string, tuning);
   if (!Number.isInteger(fret) || fret < 0) throw new RangeError(`Traste no válido: ${fret}`);
   return tuning[string] + fret;
 }
@@ -36,7 +64,8 @@ export function pcAt(string, fret, tuning = STANDARD_TUNING) {
 }
 
 /**
- * MIDI de una forma de acorde: frets de la cuerda 6 a la 1 (null = no se toca).
+ * MIDI de una forma de acorde: frets de la cuerda 6 a la 1 (null = no se toca). Solo de
+ * guitarra: los diagramas de acorde tienen siempre 6 cuerdas.
  * Devuelve las notas que suenan, de la más grave a la más aguda: [{ string, fret, midi }].
  */
 export function shapeNotes(frets, tuning = STANDARD_TUNING) {
@@ -47,12 +76,12 @@ export function shapeNotes(frets, tuning = STANDARD_TUNING) {
     .map((n) => ({ ...n, midi: midiAt(n.string, n.fret, tuning) }));
 }
 
-/** Todas las posiciones de un pitch class en el rango dado, de la cuerda 6 a la 1. */
+/** Todas las posiciones de un pitch class en el rango dado, de la cuerda más grave a la más aguda. */
 export function positionsOf(pc, {
   fromFret = FRET_RANGE.from,
   toFret = FRET_RANGE.to,
-  strings = STRINGS,
   tuning = STANDARD_TUNING,
+  strings = stringsOf(tuning),
 } = {}) {
   const target = mod12(pc);
   const result = [];
@@ -63,14 +92,25 @@ export function positionsOf(pc, {
   return result;
 }
 
-/** Una afinación es un objeto { 1..6: MIDI al aire }. Comprueba que tiene las 6 cuerdas. */
+/**
+ * Una afinación es un objeto { 1..N: MIDI al aire }. Comprueba que tiene al menos una cuerda,
+ * numeradas de la 1 a la N sin huecos, con MIDI válidos.
+ */
 export function isValidTuning(tuning) {
-  return Boolean(tuning) && STRINGS.every((s) => Number.isInteger(tuning[s]) && tuning[s] >= 0 && tuning[s] <= 127);
+  if (!tuning || typeof tuning !== 'object') return false;
+  const strings = stringsOf(tuning);
+  return strings.length > 0
+    && Object.keys(tuning).length === strings.length
+    && strings.every((s) => tuning[s] >= 0 && tuning[s] <= 127);
 }
 
-/** Cuerdas que cambian respecto a la afinación de referencia: [{ string, semitones }], de la 6 a la 1. */
+/**
+ * Cuerdas que cambian respecto a la afinación de referencia (la estándar de su instrumento):
+ * [{ string, semitones }], de la más grave a la más aguda.
+ */
 export function tuningChanges(tuning, reference = STANDARD_TUNING) {
-  return [...STRINGS].reverse()
+  if (stringCount(tuning) !== stringCount(reference)) throw new RangeError('La referencia tiene otro número de cuerdas');
+  return lowToHigh(tuning)
     .map((string) => ({ string, semitones: tuning[string] - reference[string] }))
     .filter((c) => c.semitones !== 0);
 }
@@ -105,7 +145,7 @@ function joinSpanish(items) {
 /**
  * Texto de los cambios respecto a la estándar, calculado (BUILD_PLAN 4.2):
  * '6ª ↓ 1 tono', '6ª, 2ª y 1ª ↓ 1 tono; 3ª ↓ ½ tono', 'todas ↓ ½ tono' o '—'.
- * Agrupa las cuerdas que cambian lo mismo, en el orden en que aparecen de la 6ª a la 1ª.
+ * Agrupa las cuerdas que cambian lo mismo, en el orden en que aparecen de la más grave a la más aguda.
  */
 export function formatTuningChanges(tuning, reference = STANDARD_TUNING) {
   const changes = tuningChanges(tuning, reference);
@@ -116,31 +156,47 @@ export function formatTuningChanges(tuning, reference = STANDARD_TUNING) {
     groups.get(c.semitones).push(c.string);
   }
   return [...groups].map(([semitones, strings]) => {
-    const who = strings.length === STRINGS.length ? 'todas' : joinSpanish(strings.map((s) => `${s}ª`));
+    const who = strings.length === stringCount(tuning) ? 'todas' : joinSpanish(strings.map((s) => `${s}ª`));
     return `${who} ${semitones < 0 ? '↓' : '↑'} ${toneAmountText(semitones)}`;
   }).join('; ');
 }
 
-/**
- * Formas de octava (BUILD_PLAN 4.3), hacia agudos:
- *  6→4 y 5→3: +2 trastes · 4→2 y 3→1: +3 trastes (por la cuerda Si) · 6→1: mismo traste (2 octavas).
- */
-export const OCTAVE_SHAPES = Object.freeze([
-  { from: 6, to: 4, fretShift: 2, semitones: 12 },
-  { from: 5, to: 3, fretShift: 2, semitones: 12 },
-  { from: 4, to: 2, fretShift: 3, semitones: 12 },
-  { from: 3, to: 1, fretShift: 3, semitones: 12 },
-  { from: 6, to: 1, fretShift: 0, semitones: 24 },
-].map(Object.freeze));
+/** Trastes que como mucho se desplaza una forma de octava: los que abarca la mano (un dedo por traste). */
+export const MAX_OCTAVE_SHIFT = 4;
 
 /**
- * Octavas de (cuerda, traste) usando las formas anteriores, en ambas direcciones.
+ * Formas de octava de una afinación (BUILD_PLAN 4.3), hacia agudos, calculadas por MIDI:
+ *  - dos cuerdas más agudas, con los trastes que falten para llegar a 12 semitonos (si caben
+ *    en la mano: de 0 a MAX_OCTAVE_SHIFT trastes);
+ *  - de la cuerda más grave a la más aguda en el mismo traste, si están a dos octavas.
+ * En la guitarra estándar salen las 5 de 4.3: 6→4 y 5→3 con +2, 4→2 y 3→1 con +3 (por la
+ * cuerda Si) y 6→1 en el mismo traste. En un bajo estándar, 4→2 y 3→1 con +2.
+ */
+export function octaveShapes(tuning = STANDARD_TUNING) {
+  const strings = stringsOf(tuning);
+  const shapes = [];
+  for (const from of [...strings].reverse()) {
+    const to = from - 2;
+    if (!strings.includes(to)) continue;
+    const fretShift = 12 - (tuning[to] - tuning[from]);
+    if (fretShift >= 0 && fretShift <= MAX_OCTAVE_SHIFT) shapes.push({ from, to, fretShift, semitones: 12 });
+  }
+  const low = strings.length;
+  if (low > 1 && tuning[1] - tuning[low] === 24) shapes.push({ from: low, to: 1, fretShift: 0, semitones: 24 });
+  return Object.freeze(shapes.map(Object.freeze));
+}
+
+/** Las formas de octava de la guitarra en afinación estándar. */
+export const OCTAVE_SHAPES = octaveShapes(STANDARD_TUNING);
+
+/**
+ * Octavas de (cuerda, traste) con las formas de octava de la afinación, en ambas direcciones.
  * Devuelve [{ string, fret, direction: 'up'|'down', semitones }] dentro del rango.
  */
-export function octavesOf(string, fret, { minFret = 0, maxFret = EXTENDED_FRET_RANGE.to } = {}) {
-  checkString(string);
+export function octavesOf(string, fret, { minFret = 0, maxFret = EXTENDED_FRET_RANGE.to, tuning = STANDARD_TUNING } = {}) {
+  checkString(string, tuning);
   const result = [];
-  for (const shape of OCTAVE_SHAPES) {
+  for (const shape of octaveShapes(tuning)) {
     if (shape.from === string) {
       result.push({ string: shape.to, fret: fret + shape.fretShift, direction: 'up', semitones: shape.semitones });
     }
@@ -153,7 +209,7 @@ export function octavesOf(string, fret, { minFret = 0, maxFret = EXTENDED_FRET_R
 
 /**
  * Unísonos de (cuerda, traste): las posiciones de las otras cuerdas con el mismo MIDI
- * (la misma nota exacta, no solo el mismo nombre), dentro del rango, de la 6ª a la 1ª.
+ * (la misma nota exacta, no solo el mismo nombre), dentro del rango, de la más grave a la más aguda.
  */
 export function unisonsOf(string, fret, {
   fromFret = FRET_RANGE.from,
@@ -161,7 +217,7 @@ export function unisonsOf(string, fret, {
   tuning = STANDARD_TUNING,
 } = {}) {
   const midi = midiAt(string, fret, tuning);
-  return [6, 5, 4, 3, 2, 1]
+  return lowToHigh(tuning)
     .filter((s) => s !== string)
     .map((s) => ({ string: s, fret: midi - tuning[s] }))
     .filter((p) => p.fret >= fromFret && p.fret <= toFret);
@@ -169,7 +225,7 @@ export function unisonsOf(string, fret, {
 
 /** Unísono de (cuerda, traste) en otra cuerda concreta, o null si no cae en el rango. */
 export function unisonOn(string, fret, toString, { fromFret = FRET_RANGE.from, toFret = FRET_RANGE.to, tuning = STANDARD_TUNING } = {}) {
-  checkString(toString);
+  checkString(toString, tuning);
   const target = midiAt(string, fret, tuning) - tuning[toString];
   return target >= fromFret && target <= toFret ? { string: toString, fret: target } : null;
 }

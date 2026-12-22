@@ -3,6 +3,7 @@
 import { h, button, list, listRow } from '../ui/components.js';
 import { renderScreen } from './screen.js';
 import { SECTIONS, sectionModules, moduleTitle, moduleExercises, isAvailable, MIXED_SESSION_PHASE } from '../data/modules.js';
+import { settings } from '../state.js';
 
 const exercisesText = (n) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`;
 
@@ -22,11 +23,11 @@ export function renderSection(view, { section }, nav) {
         block: true,
       }),
       h('h2', { class: 'section-title' }, 'Módulos'),
-      list(sectionModules(section).map((mod) => listRow({
+      list(sectionModules(section, settings.get('instrument')).map((mod) => listRow({
         href: `#/${section}/${mod.slug}`,
         iconName: mod.icon,
         title: moduleTitle(mod, section),
-        subtitle: isAvailable(mod) ? exercisesText(moduleExercises(section, mod.slug).length) : 'Próximamente',
+        subtitle: isAvailable(mod) ? exercisesText(moduleExercises(section, mod.slug, settings.get('instrument')).length) : 'Próximamente',
         muted: !isAvailable(mod),
       }))),
     ],

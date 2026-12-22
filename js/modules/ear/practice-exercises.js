@@ -5,10 +5,10 @@
 
 import { getChord, chordsForLevel, chordMidis } from '../../data/chords.js';
 import { chordSound, melodicSound, positionsOfMidi, pcOf } from '../../core/ear.js';
-import { midiAt } from '../../core/fretboard-model.js';
+import { midiAt, resolveStrings } from '../../core/fretboard-model.js';
 import { fillTemplate } from '../../core/glossary.js';
 import { EXERCISE_TEXTS } from '../../data/concepts.js';
-import { notePool, ALL_STRINGS } from '../notes/common.js';
+import { notePool } from '../notes/common.js';
 import { chordKey } from '../chords/common.js';
 
 /** Consignas por ronda (decidido en la Fase 4). */
@@ -42,18 +42,19 @@ const FIND = EXERCISE_TEXTS['oido.practica.encuentra-la-nota'];
  * Niveles (tabla de la Fase 4 y decisiones de la fase): Básico, 6ª o 5ª cuerda, naturales,
  * trastes 0–5, con la cuerda indicada; Intermedio, cualquier cuerda, naturales, 0–12, con la
  * cuerda indicada; Avanzado, con alteraciones y sin pista de cuerda. Segundos por nota.
+ * strings: contadas desde la más grave (resolveStrings): en Básico, la 6ª y la 5ª de la guitarra.
  */
 export const FIND_LEVELS = Object.freeze({
-  basico: Object.freeze({ strings: Object.freeze([6, 5]), fromFret: 0, toFret: 5, naturalsOnly: true, hint: true, seconds: 30 }),
-  intermedio: Object.freeze({ strings: ALL_STRINGS, fromFret: 0, toFret: 12, naturalsOnly: true, hint: true, seconds: 20 }),
-  avanzado: Object.freeze({ strings: ALL_STRINGS, fromFret: 0, toFret: 12, naturalsOnly: false, hint: false, seconds: 15 }),
+  basico: Object.freeze({ strings: Object.freeze({ low: Object.freeze([0, 1]) }), fromFret: 0, toFret: 5, naturalsOnly: true, hint: true, seconds: 30 }),
+  intermedio: Object.freeze({ strings: 'all', fromFret: 0, toFret: 12, naturalsOnly: true, hint: true, seconds: 20 }),
+  avanzado: Object.freeze({ strings: 'all', fromFret: 0, toFret: 12, naturalsOnly: false, hint: false, seconds: 15 }),
 });
 
 /** Posiciones del nivel (cuerda, traste, MIDI) con las notas que admite. */
 export function findCandidates(params, tuning) {
   const pcs = notePool(params.naturalsOnly);
   const list = [];
-  for (const string of params.strings) {
+  for (const string of resolveStrings(params.strings, tuning)) {
     for (let fret = params.fromFret; fret <= params.toFret; fret++) {
       const midi = midiAt(string, fret, tuning);
       if (pcs.includes(pcOf(midi))) list.push({ string, fret, midi });

@@ -2,12 +2,12 @@
 // la app dice la consigna, cuenta atrás y, al acabar, enseña las posiciones. Sin datos de
 // fallo (7.4): se elige al azar evitando repetir las consignas más recientes.
 
-import { positionsOf, octavesOf } from '../../core/fretboard-model.js';
+import { positionsOf, octavesOf, lowToHigh, STANDARD_TUNING } from '../../core/fretboard-model.js';
 import { spell, spokenName } from '../../core/notation.js';
 import { fillTemplate } from '../../core/glossary.js';
 import { EXERCISE_TEXTS } from '../../data/concepts.js';
 import {
-  NOTE_LEVELS, STRINGS_OPTION, ALL_STRINGS, notePool, levelStrings, fretsOf, position, spokenString,
+  NOTE_LEVELS, STRINGS_OPTION, notePool, levelStrings, fretsOf, position, spokenString,
 } from './common.js';
 import { UNISON_LEVELS, generateUnison } from './theory-exercises.js';
 
@@ -55,7 +55,7 @@ export const allStringsPractice = base('todas-las-cuerdas', {
       key: `pc:${pc}`,
       pc,
       seconds: params.seconds,
-      guide: [6, 5, 4, 3, 2, 1],
+      guide: lowToHigh(tuning),
       fromFret: ALL_STRINGS_FRETS.from,
       toFret: ALL_STRINGS_FRETS.to,
       positions: positionsOf(pc, { fromFret: ALL_STRINGS_FRETS.from, toFret: ALL_STRINGS_FRETS.to, tuning }),
@@ -74,22 +74,27 @@ export const allStringsPractice = base('todas-las-cuerdas', {
 
 const ONE = EXERCISE_TEXTS['notas.practica.cuerda-a-cuerda'];
 
+/**
+ * Opción "Cuerda": las cuerdas de la guitarra estándar. Si la cuerda guardada no existe en la
+ * afinación de la ronda, roundString elige una al azar.
+ */
 export const STRING_OPTION = Object.freeze({
   id: 'string',
   type: 'choice',
   label: 'Cuerda',
   choices: Object.freeze([
-    ...[6, 5, 4, 3, 2, 1].map((s) => Object.freeze({ value: String(s), label: `${s}ª` })),
+    ...lowToHigh(STANDARD_TUNING).map((s) => Object.freeze({ value: String(s), label: `${s}ª` })),
     Object.freeze({ value: 'random', label: 'Al azar' }),
   ]),
   default: '6',
 });
 
-/** Cuerda de la ronda: la elegida o, con "Al azar", una para toda la ronda. */
-export function roundString(options, rng, round) {
+/** Cuerda de la ronda: la elegida o, con "Al azar" (o si no existe en la afinación), una para toda la ronda. */
+export function roundString(options, rng, round, tuning) {
   if (round.string) return round.string;
   const chosen = Number(options.string);
-  round.string = ALL_STRINGS.includes(chosen) ? chosen : rng.pick(ALL_STRINGS);
+  const strings = lowToHigh(tuning);
+  round.string = strings.includes(chosen) ? chosen : rng.pick(strings);
   return round.string;
 }
 
@@ -103,7 +108,7 @@ export const stringByString = base('cuerda-a-cuerda', {
   levels: NOTE_LEVELS,
 
   generate(params, rng, { recentKeys = [], tuning, options = {}, round = {} }) {
-    const string = roundString(options, rng, round);
+    const string = roundString(options, rng, round, tuning);
     const range = { fromFret: params.fromFret, toFret: params.toFret, tuning };
     const pool = notePool(params.naturalsOnly).filter((pc) => fretsOf(pc, string, range).length > 0);
     const pc = pickFresh(rng, pool, (x) => `pc:${x}`, recentKeys);
@@ -143,9 +148,9 @@ export const octaveWalk = base('paseo-octavas', {
 
   generate(params, rng, { recentKeys = [], tuning, options = {} }) {
     const range = { fromFret: params.fromFret, toFret: params.toFret, tuning };
-    const octaveRange = { minFret: WALK_BOARD.from, maxFret: WALK_BOARD.to };
+    const octaveRange = { minFret: WALK_BOARD.from, maxFret: WALK_BOARD.to, tuning };
     const pairs = [];
-    for (const string of levelStrings(params, options)) {
+    for (const string of levelStrings(params, options, tuning)) {
       for (const pc of notePool(params.naturalsOnly)) {
         const frets = fretsOf(pc, string, range).filter((f) => octavesOf(string, f, octaveRange).length > 0);
         if (frets.length) pairs.push({ string, pc, frets });

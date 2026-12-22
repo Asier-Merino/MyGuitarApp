@@ -17,7 +17,7 @@
 - Interfaz en español; identificadores de código y nombres de archivo en inglés.
 - Toda la lógica musical en `js/core/` y `js/data/`, **sin DOM**, con tests en `tests/`.
 - Notas como pitch class 0–11 (0 = Do/C). Cuerdas 1 (Mi aguda) a 6 (Mi grave).
-- El instrumento y el número de cuerdas son parámetros (`tuning.instrument` y la longitud de `openMidi`). Nunca des por hecho 6 cuerdas salvo en lo que es solo de guitarra (diagramas de acordes, CAGED, rasgueo y slide). Todo módulo y ejercicio declara `instruments`.
+- El instrumento y el número de cuerdas son parámetros (`tuning.instrument` y las cuerdas de `tuning.midi`, que se leen con `stringsOf`). Nunca des por hecho 6 cuerdas salvo en lo que es solo de guitarra (diagramas de acordes, CAGED, rasgueo y slide). Todo módulo y ejercicio declara `instruments`.
 - Los nombres de nota se muestran siempre con el componente de doble notación (`NoteLabel`); nunca escribir nombres de nota a mano en la interfaz.
 - Colores de función musical como tokens CSS (ver BUILD_PLAN 4.5). Nunca transmitir información solo con color.
 - Zonas táctiles de al menos 44×44 px. Mobile-first.

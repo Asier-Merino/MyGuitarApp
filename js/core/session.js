@@ -1,6 +1,8 @@
 // Rondas de ejercicio (sin DOM): duración elegible, registro de sesiones, récords y
 // resultado de Teoría (BUILD_PLAN 6.6.6, 6.6.10 y 6.6.13).
 
+import { DEFAULT_INSTRUMENT } from '../data/tunings.js';
+
 /** Duraciones de la preparación (6.6.6). `null` = "Sin límite" (solo si el ejercicio lo activa). */
 export const DURATION_OPTIONS = Object.freeze([
   { value: 30, label: '30 s' },
@@ -25,17 +27,19 @@ export function normalizeDuration(value, { unlimited = false, fallback = DEFAULT
 
 /**
  * Entrada del registro de sesiones (6.6.13): una por ronda, compacta.
- * date (ISO) · ex (id del ejercicio) · section · level · tuning · seconds (duración)
+ * date (ISO) · ex (id del ejercicio) · section · level · tuning · instrument ('guitar' | 'bass')
+ * · seconds (duración)
  * Teoría: ok (aciertos) y total (preguntas respondidas) · Práctica: items (consignas)
  * done: false si se salió a mitad.
  */
-export function historyEntry({ exercise, level, tuning, seconds, date = new Date(), correct, answered, items, done = true }) {
+export function historyEntry({ exercise, level, tuning, instrument = DEFAULT_INSTRUMENT, seconds, date = new Date(), correct, answered, items, done = true }) {
   const entry = {
     date: new Date(date).toISOString(),
     ex: exercise.id,
     section: exercise.section,
     level,
     tuning,
+    instrument,
     seconds: Math.max(0, Math.round(seconds)),
     done,
   };

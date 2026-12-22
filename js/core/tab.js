@@ -18,6 +18,8 @@
 //   { type: 'harmonic' } armónico natural <12> · { type: 'ah' } / { type: 'ph' } armónico
 //   artificial / pellizcado · { type: 'tap' } · { type: 'trill', to } trino hasta ese traste
 
+import { STANDARD_TUNING } from './fretboard-model.js';
+
 export const LINK_TECHS = Object.freeze(['hammer', 'pull', 'slide']);
 export const TECH_TYPES = Object.freeze([
   'hammer', 'pull', 'slide', 'slide-in', 'slide-out', 'bend', 'prebend', 'vibrato',
@@ -56,8 +58,8 @@ export function tabFromNotes(notes, { beatsPerBar = 4, spans = [] } = {}) {
 
 const nextOnString = (tab, eventIndex, string) => tab.events[eventIndex + 1]?.notes.find((n) => n.string === string) ?? null;
 
-/** Errores de una tablatura (lista vacía si está bien). */
-export function validateTab(tab) {
+/** Errores de una tablatura con las cuerdas de una afinación (lista vacía si está bien). */
+export function validateTab(tab, { tuning = STANDARD_TUNING } = {}) {
   const errors = [];
   const bad = (msg) => errors.push(msg);
   if (!Array.isArray(tab?.events) || !tab.events.length) return ['sin eventos'];
@@ -65,7 +67,7 @@ export function validateTab(tab) {
     if (!(ev.dur > 0)) bad(`evento ${i}: duración`);
     if (!ev.notes?.length) bad(`evento ${i}: sin notas`);
     for (const n of ev.notes ?? []) {
-      if (!Number.isInteger(n.string) || n.string < 1 || n.string > 6) bad(`evento ${i}: cuerda ${n.string}`);
+      if (!Number.isInteger(n.string) || !Number.isInteger(tuning[n.string])) bad(`evento ${i}: cuerda ${n.string}`);
       const t = n.tech;
       if (t?.type === 'dead') continue;
       if (!Number.isInteger(n.fret) || n.fret < 0 || n.fret > 24) bad(`evento ${i}: traste ${n.fret}`);

@@ -3,14 +3,23 @@
 // y con qué volumen). El audio solo programa ese plan (audio/synth.js, playEvents).
 
 import { mod12, intervalInfo } from './theory.js';
-import { midiAt, STRINGS } from './fretboard-model.js';
+import { midiAt, stringsOf, lowToHigh, STANDARD_TUNING } from './fretboard-model.js';
+
+/** Último traste del registro de las preguntas de oído. */
+export const EAR_TOP_FRET = 12;
 
 /**
- * Registro de la guitarra en afinación estándar, del traste 0 al 12: de la 6ª cuerda al aire
- * (Mi grave, MIDI 40) a la 1ª en el traste 12 (Mi aguda, MIDI 76). Las notas de las preguntas
- * de oído caen siempre aquí, para que suenen como una guitarra.
+ * Registro de un instrumento en una afinación, del traste 0 al 12: de la cuerda más grave al
+ * aire a la más aguda en el traste 12. Las notas de las preguntas de oído caen siempre aquí,
+ * para que suenen como el instrumento.
  */
-export const EAR_RANGE = Object.freeze({ low: 40, high: 76 });
+export function earRange(tuning = STANDARD_TUNING) {
+  const open = stringsOf(tuning).map((s) => tuning[s]);
+  return Object.freeze({ low: Math.min(...open), high: Math.max(...open) + EAR_TOP_FRET });
+}
+
+/** Registro de la guitarra en afinación estándar: de Mi grave (MIDI 40) a Mi aguda en el traste 12 (MIDI 76). */
+export const EAR_RANGE = earRange(STANDARD_TUNING);
 
 /** Separación entre las dos notas de una pareja (segundos) y lo que dura la última. */
 export const MELODIC_GAP = 0.9;
@@ -63,23 +72,23 @@ export function withoutStreak(candidates, recent = [], keyOf = (x) => x) {
   return rest.length ? rest : candidates;
 }
 
-/** Notas MIDI de partida posibles para un salto de `semitones` hacia arriba o hacia abajo. */
-export function startNotes(semitones, direction) {
+/** Notas MIDI de partida posibles para un salto de `semitones` hacia arriba o hacia abajo, dentro del registro. */
+export function startNotes(semitones, direction, range = EAR_RANGE) {
   const list = [];
-  for (let midi = EAR_RANGE.low; midi <= EAR_RANGE.high; midi++) {
+  for (let midi = range.low; midi <= range.high; midi++) {
     const other = direction === 'down' ? midi - semitones : midi + semitones;
-    if (other >= EAR_RANGE.low && other <= EAR_RANGE.high) list.push(midi);
+    if (other >= range.low && other <= range.high) list.push(midi);
   }
   return list;
 }
 
 /**
  * Pareja de notas: { first, second, semitones, direction: 'up' | 'down' }. La segunda está
- * `semitones` más aguda ('up') o más grave ('down') que la primera, y las dos en EAR_RANGE.
+ * `semitones` más aguda ('up') o más grave ('down') que la primera, y las dos en el registro.
  */
-export function notePair(semitones, direction, rng) {
+export function notePair(semitones, direction, rng, range = EAR_RANGE) {
   if (!Number.isInteger(semitones) || semitones < 1 || semitones > 12) throw new RangeError(`Salto no válido: ${semitones}`);
-  const first = rng.pick(startNotes(semitones, direction));
+  const first = rng.pick(startNotes(semitones, direction, range));
   const second = direction === 'down' ? first - semitones : first + semitones;
   return { first, second, semitones, direction };
 }
@@ -98,7 +107,7 @@ export const intervalShortName = (semitones) => intervalName(semitones).replace(
 export function pairOnOneString(a, b, tuning) {
   const lowMidi = Math.min(a, b);
   const highMidi = Math.max(a, b);
-  const string = [...STRINGS].find((s) => tuning[s] <= lowMidi && highMidi - tuning[s] <= 16);
+  const string = stringsOf(tuning).find((s) => tuning[s] <= lowMidi && highMidi - tuning[s] <= 16);
   if (!string) throw new RangeError(`La pareja ${a}–${b} no cabe en una cuerda`);
   const low = { fret: lowMidi - tuning[string], midi: lowMidi };
   const high = { fret: highMidi - tuning[string], midi: highMidi };
@@ -108,10 +117,10 @@ export function pairOnOneString(a, b, tuning) {
 
 /**
  * Todas las posiciones (cuerda, traste) en las que suena un MIDI exacto en un rango de
- * trastes, de la 6ª cuerda a la 1ª: son la misma nota exacta (unísonos).
+ * trastes, de la cuerda más grave a la más aguda: son la misma nota exacta (unísonos).
  */
 export function positionsOfMidi(midi, { fromFret = 0, toFret = 12, tuning }) {
-  return [6, 5, 4, 3, 2, 1]
+  return lowToHigh(tuning)
     .map((string) => ({ string, fret: midi - tuning[string] }))
     .filter((p) => p.fret >= fromFret && p.fret <= toFret);
 }

@@ -11,6 +11,7 @@ import { keyRootSpelling, keyChord } from '../core/keys.js';
 import { spellingPc } from '../core/notation.js';
 import { settings } from '../state.js';
 import { openConceptSheet } from './help-sheet.js';
+import { lowToHigh } from '../core/fretboard-model.js';
 
 /** Nombre de una afinación: "Sol abierto" con la nota en doble notación, o su texto fijo. */
 export function TuningName(tuning) {
@@ -19,9 +20,9 @@ export function TuningName(tuning) {
   return h('span', { class: 'tuning-name' }, NoteLabel(name.root, { accidentals: tuning.accidentals }), ` ${name.suffix}`);
 }
 
-/** Notas de las cuerdas al aire de una afinación, de la 6ª a la 1ª. */
+/** Notas de las cuerdas al aire de una afinación, de la más grave a la 1ª. */
 export function TuningNotes(tuning) {
-  const notes = [6, 5, 4, 3, 2, 1].map((s) => NoteLabel(tuning.midi[s] % 12, { accidentals: tuning.accidentals }));
+  const notes = lowToHigh(tuning.midi).map((s) => NoteLabel(tuning.midi[s] % 12, { accidentals: tuning.accidentals }));
   return h('span', { class: 'tuning-notes' }, notes.flatMap((n, i) => (i ? [' ', n] : [n])));
 }
 

@@ -5,7 +5,7 @@ import { h, list, listRow, badge } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
 import { renderScreen } from './screen.js';
 import { getModule, moduleTitle, moduleExercises } from '../data/modules.js';
-import { store } from '../state.js';
+import { store, settings } from '../state.js';
 
 function tile({ href, title, text, featured, tag }) {
   return h('a', { class: ['btn', 'btn--grey', 'tile', featured && 'tile--featured'].filter(Boolean).join(' '), href },
@@ -17,7 +17,7 @@ function tile({ href, title, text, featured, tag }) {
 
 export function renderModule(view, { section, module: slug }, nav) {
   const mod = getModule(slug);
-  const exercises = moduleExercises(section, slug);
+  const exercises = moduleExercises(section, slug, settings.get('instrument'));
   const withLesson = section === 'teoria' && mod.lesson;
   const lessonDone = Boolean(store.data.lessons[slug]);
 

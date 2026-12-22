@@ -1,6 +1,6 @@
 // Ajustes persistentes (BUILD_PLAN 6.5). Sin DOM: se guardan a través del almacén.
 
-import { TUNING_IDS, DEFAULT_TUNING_ID } from './data/tunings.js';
+import { TUNING_IDS, DEFAULT_TUNING_ID, DEFAULT_INSTRUMENT, AVAILABLE_INSTRUMENTS } from './data/tunings.js';
 
 export const SETTINGS_SCHEMA = Object.freeze({
   notation: { default: 'es', values: ['es', 'en'] },
@@ -14,6 +14,9 @@ export const SETTINGS_SCHEMA = Object.freeze({
   voice: { default: true, type: 'boolean' },
   defaultTuning: { default: DEFAULT_TUNING_ID, values: TUNING_IDS },
   askTuning: { default: false, type: 'boolean' },
+  // Instrumento activo (Fase 5.5): ajuste interno, sin pantalla todavía. Solo admite los
+  // instrumentos que ya tienen afinaciones en la app (de momento, la guitarra).
+  instrument: { default: DEFAULT_INSTRUMENT, values: AVAILABLE_INSTRUMENTS },
 });
 
 export function isValidSetting(key, value) {

@@ -6,13 +6,12 @@ import { icon } from '../../ui/icons.js';
 import { NoteLabel } from '../../ui/note-label.js';
 import { TuningName, richText } from '../../ui/term.js';
 import { renderScreen } from '../../screens/screen.js';
-import { TUNINGS, TUNING_GROUPS, tuningNameText } from '../../data/tunings.js';
+import { TUNING_GROUPS, tuningNameText, standardTuningOf, instrumentTunings } from '../../data/tunings.js';
 import { getConcept, UI_TEXTS } from '../../data/concepts.js';
 import { settings } from '../../state.js';
-import { STANDARD_TUNING, formatTuningChanges, shiftInTones, toneAmountText } from '../../core/fretboard-model.js';
+import { formatTuningChanges, shiftInTones, toneAmountText, lowToHigh } from '../../core/fretboard-model.js';
 import { playNote, playSequence, soundEnabled } from '../../audio/synth.js';
 
-const STRING_ORDER = [6, 5, 4, 3, 2, 1];
 const PLAY_ALL_GAP = 1.5; // segundos por cuerda (≈1,5 s, BUILD_PLAN 6.6.16)
 
 let stopPlaying = null; // solo suena una ficha a la vez
@@ -23,9 +22,12 @@ function stopAll() {
 }
 
 function tuningCard(tuning) {
-  const noteButtons = STRING_ORDER.map((string) => {
+  // Cuerdas de la más grave a la 1ª, comparadas con la estándar de su instrumento.
+  const order = lowToHigh(tuning.midi);
+  const reference = standardTuningOf(tuning.instrument).midi;
+  const noteButtons = order.map((string) => {
     const midi = tuning.midi[string];
-    const shift = midi - STANDARD_TUNING[string];
+    const shift = midi - reference[string];
     return h('button', {
       type: 'button',
       class: ['string-btn', shift && 'string-btn--changed'].filter(Boolean).join(' '),
@@ -53,7 +55,7 @@ function tuningCard(tuning) {
     stopAll();
     if (wasPlaying) return;
     setPlaying(true);
-    const stop = playSequence(STRING_ORDER.map((s) => tuning.midi[s]), {
+    const stop = playSequence(order.map((s) => tuning.midi[s]), {
       gap: PLAY_ALL_GAP,
       onStep: (i) => noteButtons.forEach((b, j) => b.classList.toggle('is-sounding', i === j)),
       onEnd: () => { setPlaying(false); stopPlaying = null; },
@@ -62,7 +64,7 @@ function tuningCard(tuning) {
   });
 
   const concept = getConcept(tuning.concept);
-  const changes = formatTuningChanges(tuning.midi);
+  const changes = formatTuningChanges(tuning.midi, reference);
   const name = tuningNameText(tuning, { notation: settings.get('notation'), accidentals: tuning.accidentals });
   return h('article', { class: 'card tuning-card', 'aria-label': name },
     h('h3', { class: 'tuning-card__title' }, TuningName(tuning)),
@@ -82,10 +84,14 @@ export function renderTunings(view, params, nav) {
     help: 'tunings',
     content: [
       !soundEnabled() && h('p', { class: 'notice' }, UI_TEXTS.soundOff),
-      TUNING_GROUPS.map((g) => h('section', { class: 'tuning-group' },
-        h('h2', { class: 'section-title' }, g.title),
-        h('div', { class: 'tuning-grid' }, TUNINGS.filter((t) => t.group === g.id).map(tuningCard)),
-      )),
+      // Las afinaciones del instrumento activo, por grupos (los grupos sin afinaciones no se ven).
+      TUNING_GROUPS
+        .map((g) => ({ g, tunings: instrumentTunings(settings.get('instrument')).filter((t) => t.group === g.id) }))
+        .filter(({ tunings }) => tunings.length > 0)
+        .map(({ g, tunings }) => h('section', { class: 'tuning-group' },
+          h('h2', { class: 'section-title' }, g.title),
+          h('div', { class: 'tuning-grid' }, tunings.map(tuningCard)),
+        )),
     ],
   });
   // Al salir de la pantalla, deja de sonar.

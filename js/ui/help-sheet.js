@@ -9,6 +9,7 @@ import { getConcept, getBlock, SCREEN_HELP } from '../data/concepts.js';
 import { ConceptDiagram } from './concept-diagram.js';
 import { getTuning } from '../data/tunings.js';
 import { playSequence } from '../audio/synth.js';
+import { lowToHigh } from '../core/fretboard-model.js';
 
 let current = null; // { close }
 const sheetListeners = new Set();
@@ -70,11 +71,11 @@ export function openSheet({ title, content, onClose, labelledBy = 'sheet-title' 
 
 export const closeSheet = () => current?.close();
 
-/** Hace sonar el `sound` de un concepto: notas seguidas o las 6 cuerdas de una afinación. */
+/** Hace sonar el `sound` de un concepto: notas seguidas o las cuerdas al aire de una afinación. */
 export function playConceptSound(sound, opts = {}) {
   if (sound.tuning) {
     const tuning = getTuning(sound.tuning);
-    return playSequence([6, 5, 4, 3, 2, 1].map((s) => tuning.midi[s]), { gap: 0.9, ...opts });
+    return playSequence(lowToHigh(tuning.midi).map((s) => tuning.midi[s]), { gap: 0.9, ...opts });
   }
   return playSequence(sound.midi, { gap: 0.7, ...opts });
 }

@@ -20,9 +20,11 @@ test('duración: 30 s · 1 min · 2 min 30 · 5 min · 10 min, y "Sin límite" s
 test('registro de sesiones: Teoría con aciertos, Práctica con consignas', () => {
   const date = new Date(2026, 10, 2, 18);
   const t = historyEntry({ exercise: { id: 'x', section: 'teoria' }, level: 'basico', tuning: 'standard', seconds: 61.6, date, correct: 8, answered: 10 });
-  assert.deepEqual(t, { date: date.toISOString(), ex: 'x', section: 'teoria', level: 'basico', tuning: 'standard', seconds: 62, done: true, ok: 8, total: 10 });
+  assert.deepEqual(t, { date: date.toISOString(), ex: 'x', section: 'teoria', level: 'basico', tuning: 'standard', instrument: 'guitar', seconds: 62, done: true, ok: 8, total: 10 });
   const p = historyEntry({ exercise: { id: 'y', section: 'practica' }, level: 'avanzado', tuning: 'open-g', seconds: 240, date, items: 12, done: false });
   assert.equal(p.items, 12);
+  // Cada ronda guarda su instrumento (Fase 5.5); sin indicarlo, la guitarra.
+  assert.equal(historyEntry({ exercise: { id: 'z', section: 'practica' }, level: 'basico', tuning: 'bass-standard', instrument: 'bass', seconds: 1, date, items: 1 }).instrument, 'bass');
   assert.equal(p.done, false);
   assert.ok(!('ok' in p));
   assert.deepEqual(practiceTotals([t, p]), { days: 1, seconds: 302 });

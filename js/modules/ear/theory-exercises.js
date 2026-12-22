@@ -4,10 +4,9 @@
 // nivel empieza cuando acaba el sonido. Afinación estándar: no se toca el mástil.
 
 import { getChord, chordsForLevel, chordMidis } from '../../data/chords.js';
-import { STANDARD_TUNING } from '../../core/fretboard-model.js';
 import { pickWeighted } from '../../core/stats.js';
 import { fillTemplate } from '../../core/glossary.js';
-import { chordSound, melodicSound, notePair, withoutStreak, intervalName, intervalShortName } from '../../core/ear.js';
+import { chordSound, melodicSound, notePair, earRange, withoutStreak, intervalName, intervalShortName } from '../../core/ear.js';
 import { EXERCISE_TEXTS, UI_TEXTS } from '../../data/concepts.js';
 import { qualityWhy, levelQualities } from '../chords/theory-exercises.js';
 import { semitonesText, fretsText, pairFigure } from './common.js';
@@ -124,13 +123,13 @@ export const higherOrLower = base('agudo-grave', {
   questionSound: pairSound,
   sound: pairSound,
 
-  generate(params, rng, { stats = {}, previousKey = null, round = {}, now = Date.now() }) {
+  generate(params, rng, { stats = {}, previousKey = null, round = {}, tuning, now = Date.now() }) {
     const sizes = [];
     for (let s = params.minSemitones; s <= params.maxSemitones; s++) sizes.push(s);
     const directions = withoutStreak(['up', 'down'], round.answers, (d) => DIRECTION_ANSWER[d]);
     const item = fresh(() => {
       const semitones = pickWeighted(sizes, { keyOf: (s) => `ear:pitch:${s}`, stats, rng, now });
-      const pair = notePair(semitones, rng.pick(directions), rng);
+      const pair = notePair(semitones, rng.pick(directions), rng, earRange(tuning));
       return { key: pairKey(pair), ...pair, answer: DIRECTION_ANSWER[pair.direction] };
     }, previousKey);
     remember(round, item.answer);
@@ -150,7 +149,7 @@ export const higherOrLower = base('agudo-grave', {
     return { correct: false, feedback, why, label };
   },
   answerMarkup: (v) => UI_TEXTS.ear[v],
-  review: (item, ctx) => pairFigure(item.first, item.second, ctx, STANDARD_TUNING),
+  review: (item, ctx) => pairFigure(item.first, item.second, ctx, ctx.tuning),
   statKeys: (item) => [`ear:pitch:${item.semitones}`],
 });
 
@@ -193,11 +192,11 @@ export const whichInterval = base('que-intervalo', {
   questionSound: pairSound,
   sound: pairSound,
 
-  generate(params, rng, { stats = {}, previousKey = null, round = {}, now = Date.now() }) {
+  generate(params, rng, { stats = {}, previousKey = null, round = {}, tuning, now = Date.now() }) {
     const choices = withoutStreak(params.intervals, round.answers);
     const item = fresh(() => {
       const semitones = pickWeighted(choices, { keyOf: (s) => `ear:interval:${s}`, stats, rng, now });
-      const pair = notePair(semitones, rng.pick(params.directions), rng);
+      const pair = notePair(semitones, rng.pick(params.directions), rng, earRange(tuning));
       return { key: pairKey(pair), ...pair, answer: semitones, options: [...params.intervals] };
     }, previousKey);
     remember(round, item.answer);
@@ -219,7 +218,7 @@ export const whichInterval = base('que-intervalo', {
     return { correct: false, feedback, why, label };
   },
   answerMarkup: (s) => intervalShortName(s),
-  review: (item, ctx) => pairFigure(item.first, item.second, ctx, STANDARD_TUNING),
+  review: (item, ctx) => pairFigure(item.first, item.second, ctx, ctx.tuning),
   statKeys: (item) => [`ear:interval:${item.answer}`],
 });
 

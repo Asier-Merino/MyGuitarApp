@@ -110,14 +110,31 @@ test('borrar progreso conserva los ajustes, las progresiones y la preparación',
 test('migración 2 → 3 añade los ajustes de las herramientas y conserva el resto', () => {
   const v2 = { schemaVersion: 2, settings: { notation: 'en' }, history: [{ t: 1 }], setups: { s: { level: 'avanzado' } } };
   const m = migrate(v2);
-  assert.equal(m.schemaVersion, 3);
+  assert.equal(m.schemaVersion, SCHEMA_VERSION);
   assert.deepEqual(m.tools, {});
   assert.deepEqual(m.setups, v2.setups);
-  assert.deepEqual(m.history, v2.history);
+  assert.deepEqual(m.history, [{ t: 1, instrument: 'guitar' }]);
   // clearProgress conserva los ajustes de las herramientas.
   const store = createStore({ backend: fakeBackend({ [STORAGE_KEY]: JSON.stringify({ ...v2, tools: { metronome: { bpm: 90 } } }) }) });
   store.clearProgress();
   assert.equal(store.data.tools.metronome.bpm, 90);
+});
+
+test('migración 3 → 4 (Fase 5.5): las rondas guardadas pasan a ser de guitarra y no cambia nada más', () => {
+  assert.equal(SCHEMA_VERSION, 4);
+  const entry = { date: '2026-11-10T10:00:00.000Z', ex: 'notas.teoria.que-nota', section: 'teoria', level: 'basico', tuning: 'standard', seconds: 40, done: true, ok: 8, total: 10 };
+  const v3 = {
+    schemaVersion: 3, settings: { theme: 'light' }, stats: { 'note:s6f5': { n: 3 } }, history: [entry, { ...entry, instrument: 'guitar' }],
+    records: { r: { value: 1 } }, lessons: { notas: true }, progressions: [{ name: 'P' }], setups: { s: { level: 'avanzado' } }, tools: { metronome: { bpm: 90 } },
+  };
+  const m = migrate(v3);
+  assert.equal(m.schemaVersion, 4);
+  assert.deepEqual(m.history, [{ ...entry, instrument: 'guitar' }, { ...entry, instrument: 'guitar' }]);
+  for (const k of ['settings', 'stats', 'records', 'lessons', 'progressions', 'setups', 'tools']) assert.deepEqual(m[k], v3[k], k);
+  // Una copia exportada con la versión 3 se importa bien.
+  const store = createStore({ backend: fakeBackend() });
+  assert.equal(store.importJSON(JSON.stringify({ app: 'myguitarapp', ...v3 })).ok, true);
+  assert.equal(store.data.history[0].instrument, 'guitar');
 });
 
 test('migración 1 → 2 conserva los datos de la Fase 0', () => {
@@ -126,7 +143,7 @@ test('migración 1 → 2 conserva los datos de la Fase 0', () => {
   assert.equal(m.schemaVersion, SCHEMA_VERSION);
   assert.deepEqual(m.settings, v1.settings);
   assert.deepEqual(m.stats, v1.stats);
-  assert.deepEqual(m.history, v1.history);
+  assert.deepEqual(m.history, [{ t: 1, instrument: 'guitar' }]);
   assert.deepEqual(m.progressions, []);
   assert.deepEqual(m.setups, {});
   // Quien eligió "Sistema" en la Fase 0 lo conserva (ahora se llama Automático).
@@ -174,4 +191,13 @@ test('ajustes: set guarda, avisa y persiste', () => {
   const reopened = createSettings(createStore({ backend }));
   assert.equal(reopened.get('notation'), 'en');
   assert.equal(reopened.get('accidentals'), 'flat');
+});
+
+test('ajuste interno «instrument» (Fase 5.5): guitarra por defecto y sin valores de instrumentos sin afinaciones', () => {
+  assert.equal(defaultSettings().instrument, 'guitar');
+  assert.equal(isValidSetting('instrument', 'guitar'), true);
+  assert.equal(isValidSetting('instrument', 'bass'), false);
+  assert.equal(normalizeSettings({ instrument: 'bass' }).instrument, 'guitar');
+  // Unos ajustes guardados antes de la Fase 5.5 (sin instrumento) se leen como guitarra.
+  assert.equal(normalizeSettings({ notation: 'en' }).instrument, 'guitar');
 });

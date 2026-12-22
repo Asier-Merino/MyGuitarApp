@@ -1,4 +1,5 @@
-// Tablatura en SVG (BUILD_PLAN 6.7): 6 líneas (arriba la 1ª cuerda), el nombre de cada
+// Tablatura en SVG (BUILD_PLAN 6.7): una línea por cuerda de la afinación (6 en la guitarra;
+// arriba la 1ª cuerda), el nombre de cada
 // cuerda con la notación elegida (en inglés la 1ª en minúscula, «e»), números sobre las
 // líneas, ritmo proporcional con barras de compás y conteo debajo, y los adornos de cada
 // técnica dibujados como en las tablaturas impresas. Siempre en horizontal: si no cabe, se
@@ -14,6 +15,7 @@ import { noteNames } from './note-label.js';
 import { Fretboard } from './fretboard.js';
 import { layoutTab, noteText, plainText } from '../core/tab.js';
 import { STANDARD } from '../data/tunings.js';
+import { stringsOf } from '../core/fretboard-model.js';
 import { settings } from '../state.js';
 import { playTab, playTabEvent } from '../audio/tab-player.js';
 
@@ -142,6 +144,8 @@ export function Tab(tab, { tuning = STANDARD, bpm = 80, player = false, fretboar
   const sheet = h('div', { class: 'tab__lines', role: 'group', 'aria-label': label ?? `Tablatura: ${plainText(tab)}` });
   let stopSound = null;
 
+  const strings = stringsOf(tuning.midi);
+  const lowest = strings.length;
   const playOne = (i) => {
     stopSound?.();
     stopSound = playTabEvent(tab, i, { tuning: tuning.midi });
@@ -150,10 +154,10 @@ export function Tab(tab, { tuning = STANDARD, bpm = 80, player = false, fretboar
   for (const line of lines) {
     lineTop = topFor(line);
     const w = NAMES_W + line.width;
-    const hgt = lineTop + 5 * LINE_GAP + BOTTOM;
+    const hgt = lineTop + (lowest - 1) * LINE_GAP + BOTTOM;
     const svg = el('svg', { viewBox: `0 0 ${w} ${hgt}`, class: 'tab__svg', width: w, height: hgt });
     const body = el('g', { transform: `translate(${NAMES_W} 0)` });
-    for (let s = 1; s <= 6; s++) {
+    for (const s of strings) {
       const y = yOf(s);
       const name = stringName(s, tuning);
       const t = el('text', { x: 4, y: y + 4, class: 'tab-name' });
@@ -162,7 +166,7 @@ export function Tab(tab, { tuning = STANDARD, bpm = 80, player = false, fretboar
       svg.append(t);
       body.append(el('line', { x1: 0, y1: y, x2: line.width, y2: y, class: 'tab-string' }));
     }
-    for (const x of line.bars) body.append(el('line', { x1: x, y1: yOf(1), x2: x, y2: yOf(6), class: 'tab-bar' }));
+    for (const x of line.bars) body.append(el('line', { x1: x, y1: yOf(1), x2: x, y2: yOf(lowest), class: 'tab-bar' }));
     for (const d of line.decorations) body.append(drawDecoration(d));
     for (const col of line.columns) {
       const ev = tab.events[col.event];
@@ -173,7 +177,7 @@ export function Tab(tab, { tuning = STANDARD, bpm = 80, player = false, fretboar
         body.append(text);
       }
     }
-    for (const c of line.counts) body.append(el('text', { x: c.x, y: yOf(6) + 19, class: 'tab-count' }, c.text));
+    for (const c of line.counts) body.append(el('text', { x: c.x, y: yOf(lowest) + 19, class: 'tab-count' }, c.text));
     svg.append(body);
     sheet.append(svg);
   }

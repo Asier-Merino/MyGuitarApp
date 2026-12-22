@@ -105,7 +105,7 @@
 │   ├── core/                  # LÓGICA PURA: sin DOM, sin audio, testeable en Node
 │   │   ├── theory.js          # pitch classes, intervalos, escalas, acordes, tonalidades
 │   │   ├── notation.js        # nombres ES/EN, sostenidos/bemoles, deletreo por letra
-│   │   ├── fretboard-model.js # afinación, nota de (cuerda, traste), posiciones de una nota
+│   │   ├── fretboard-model.js # afinación (N cuerdas), nota de (cuerda, traste), posiciones, octavas y unísonos por MIDI
 │   │   ├── random.js          # RNG con semilla opcional, shuffle, elección ponderada
 │   │   ├── glossary.js        # buscador del glosario y lector del marcado [[id|…]] {{F#}}
 │   │   ├── history.js         # días practicados, tiempo total y racha del registro de sesiones
@@ -210,6 +210,7 @@
     ├── countdown.test.js      # temporizador con pausa
     ├── speech.test.js         # idioma y voz
     ├── exercises.test.js      # registro de ejercicios y ejercicios de prueba en las 7 afinaciones
+    ├── bass.test.js           # cimientos multiinstrumento con un bajo de prueba de 4 cuerdas (Fase 5.5)
     └── sw-assets.test.js      # el service worker guarda todos los archivos de la app
 ```
 
@@ -257,7 +258,7 @@ Cuerdas numeradas como en la guitarra: **1 = Mi aguda, 6 = Mi grave**.
 | 2 | Si (B3) | 59 |
 | 1 | Mi (E4) | 64 |
 
-`midi(cuerda, traste) = openMidi[cuerda] + traste`, `pc = midi % 12`.
+`midi(cuerda, traste) = tuning.midi[cuerda] + traste`, `pc = midi % 12`.
 Rango normal: trastes 0–12. Para CAGED y pentatónicas el mástil se amplía a **0–15**.
 
 **Las 7 afinaciones de la app** (`data/tunings.js`), agrupadas como en la pantalla Afinaciones (6.6.16). *Valores MIDI validados por el usuario (Fase 1A).*
@@ -274,7 +275,8 @@ Rango normal: trastes 0–12. Para CAGED y pentatónicas el mástil se amplía a
 
 - Los nombres de las notas se calculan a partir del MIDI y se muestran con `NoteLabel`; la columna "Notas" es solo de comprobación.
 - La línea de cambios ("6ª ↓ 1 tono") se **calcula** comparando con la estándar, no se escribe a mano.
-- **Test** (`tests/tunings.test.js`): las 7 afinaciones existen con 6 cuerdas; la estándar coincide con la tabla de arriba; los cambios calculados coinciden con la última columna; Sol abierto suena como un acorde de Sol mayor al aire, Re abierto como Re mayor y Mi abierto como Mi mayor (todas sus notas pertenecen a la tríada y aparecen las tres).
+- Cada afinación declara su instrumento (`instrument: 'guitar'` en las 7; Fase 5.5), y el número de cuerdas sale de sus notas al aire. Los cambios se comparan con la estándar de su instrumento.
+- **Test** (`tests/tunings.test.js`): las 7 afinaciones existen con 6 cuerdas y son de guitarra; la estándar coincide con la tabla de arriba; los cambios calculados coinciden con la última columna; Sol abierto suena como un acorde de Sol mayor al aire, Re abierto como Re mayor y Mi abierto como Mi mayor (todas sus notas pertenecen a la tríada y aparecen las tres).
 - Cómo usan los ejercicios las afinaciones: ver 7.6.
 
 ### 4.3 Intervalos
@@ -298,6 +300,7 @@ Rango normal: trastes 0–12. Para CAGED y pentatónicas el mástil se amplía a
 - Desde la cuerda 6 o 5: dos cuerdas más agudas y **+2 trastes** (6→4, 5→3).
 - Desde la cuerda 4 o 3: dos cuerdas más agudas y **+3 trastes** (4→2, 3→1), por la afinación de la cuerda Si.
 - Desde la cuerda 6: la misma nota en la cuerda 1, mismo traste.
+- Desde la Fase 5.5, estas formas se **calculan por MIDI** a partir de la afinación (`octaveShapes`): dos cuerdas más agudas con los trastes que falten hasta 12 semitonos (si son de 0 a 4, lo que abarca la mano), y de la cuerda más grave a la más aguda en el mismo traste si están a dos octavas. En la estándar salen exactamente las de arriba (lo comprueba un test).
 
 ### 4.4 Fórmulas
 - Escala mayor: `[0, 2, 4, 5, 7, 9, 11]` (T T S T T T S).
@@ -1082,7 +1085,7 @@ Para cada clave de estadística: `peso = 1 + 3 × tasaDeFallo + 0,5 × (no vista
 Cada módulo concreta sus niveles en la sección 8. Se espera afinarlos con el uso.
 
 ### 7.6 Afinaciones en los ejercicios
-- Cada ejercicio declara qué afinaciones admite con `tunings`: `'standard'` (solo la estándar; la fila de afinación no aparece en la preparación), `'any'` (cualquiera de las 7 de 4.2) o una lista de ids.
+- Cada ejercicio declara qué afinaciones admite con `tunings`: `'standard'` (solo la estándar; la fila de afinación no aparece en la preparación), `'any'` (cualquiera de las 7 de 4.2; desde la Fase 5.5, cualquiera de las de su instrumento) o una lista de ids.
 - Con otra afinación, todo (notas, posiciones, respuestas, unísonos, tablatura) se **calcula por MIDI** a partir de la afinación con `core/fretboard-model.js`; nunca se reutilizan trastes de la estándar escritos a mano.
 - La afinación inicial es la **afinación por defecto** de Ajustes (6.5), y la preparación recuerda la última usada en cada ejercicio. Si la de Ajustes no la admite el ejercicio, se usa la estándar.
 - El panel de la preparación (6.6.6) muestra solo las afinaciones admitidas, agrupadas como en 6.6.16.
@@ -1385,30 +1388,40 @@ Objetivo: que el número de cuerdas y el instrumento dejen de estar fijados en e
 **Alcance**: solo habrá instrumentos de **6 cuerdas (guitarra) y 4 cuerdas (bajo)**; no habrá bajo de 5 ni guitarra de 7. El número de cuerdas se lee de la afinación (no se escriben casos especiales para 4 y 6), pero solo hace falta **probar y ajustar el diseño para 4 y 6 cuerdas**.
 
 **Auditoría** (lo primero, antes de cambiar nada)
-- [ ] Revisar el código de las Fases 0 a 5 y **listar al usuario** dónde se da por hecho que hay 6 cuerdas o que el instrumento es una guitarra. Por ejemplo:
+- [x] Revisar el código de las Fases 0 a 5 y **listar al usuario** dónde se da por hecho que hay 6 cuerdas o que el instrumento es una guitarra. Por ejemplo:
   - modelo del mástil, `ui/fretboard.js` y `ui/tab.js`;
   - datos y tests de afinaciones;
   - ejercicios que recorren "las 6 cuerdas" (guía de ritmo de 6 círculos, "Nota por todas las cuerdas", Unísonos, Octavas, Rellena el mástil…);
   - reglas fijadas a mano que dependan de la cuerda Si (paso Sol–Si) en lugar de calcularse por MIDI;
   - almacenamiento y estadísticas.
-- [ ] Indicar qué es **genérico** (debe funcionar con cualquier número de cuerdas) y qué es **propio de guitarra** (puede quedarse así: diagramas de acordes, CAGED, rasgueo, slide), también ejercicio a ejercicio dentro de los módulos compartidos. Esperar la confirmación del usuario si la auditoría encuentra algo grande o dudoso.
+- [x] Indicar qué es **genérico** (debe funcionar con cualquier número de cuerdas) y qué es **propio de guitarra** (puede quedarse así: diagramas de acordes, CAGED, rasgueo, slide), también ejercicio a ejercicio dentro de los módulos compartidos. Esperar la confirmación del usuario si la auditoría encuentra algo grande o dudoso.
 
 **Cambios**
-- [ ] **Afinaciones**: cada afinación declara su `instrument` (`'guitar'` o `'bass'`). El número de cuerdas sale de la longitud de `openMidi`. Las 7 afinaciones actuales son `'guitar'`.
-- [ ] **Número de cuerdas como parámetro** en el modelo del mástil, `ui/fretboard.js` y `ui/tab.js`: numeración 1 a N (1 = la más aguda), dibujo y zonas táctiles para N cuerdas, y tablatura con N líneas.
-- [ ] **Ejercicios genéricos** (notas, intervalos, escalas, oído, calentamiento): usan el número de cuerdas de la afinación en vez de 6. Las reglas como las octavas, los unísonos o el paso Sol–Si se **calculan por MIDI**, nunca con trastes fijados a mano.
-- [ ] **Instrumento en los datos**:
+- [x] **Afinaciones**: cada afinación declara su `instrument` (`'guitar'` o `'bass'`). El número de cuerdas sale de sus notas al aire (`tuning.midi`, con una nota por cuerda; se leen con `stringsOf`). Las 7 afinaciones actuales son `'guitar'`.
+- [x] **Número de cuerdas como parámetro** en el modelo del mástil, `ui/fretboard.js` y `ui/tab.js`: numeración 1 a N (1 = la más aguda), dibujo y zonas táctiles para N cuerdas, y tablatura con N líneas.
+- [x] **Ejercicios genéricos** (notas, intervalos, escalas, oído, calentamiento): usan el número de cuerdas de la afinación en vez de 6. Las reglas como las octavas, los unísonos o el paso Sol–Si se **calculan por MIDI**, nunca con trastes fijados a mano.
+- [x] **Instrumento en los datos**:
   - Ajuste interno `instrument` con valor `'guitar'` (sin interfaz todavía).
   - Cada módulo y cada ejercicio declara `instruments` (por defecto `['guitar']`, 7.1). Los módulos genéricos declaran ya `['guitar', 'bass']`: Notas del mástil, Escala y tonalidad, Oído, Calentamiento y Metrónomo.
   - **Dentro de esos módulos, cada ejercicio declara lo suyo**: los que usan acordes o formas propias de la guitarra (por ejemplo, "Octavas", "Paseo de octavas", "¿Mayor o menor?", "Imita el acorde", "Progresión de la tonalidad" o "Escala con metrónomo", con su posición de 6 cuerdas) se quedan en `['guitar']`. La lista exacta sale de la auditoría.
   - Cada registro de sesión guarda también `instrument`.
   - Si hace falta cambiar el formato guardado, subir `schemaVersion` con su migración, y que los datos actuales se lean bien.
-- [ ] **Sin cambios visibles**: no se añade ninguna pantalla ni ajuste de instrumento todavía.
+- [x] **Sin cambios visibles**: no se añade ninguna pantalla ni ajuste de instrumento todavía.
 
 **Tests**
-- [ ] Un **bajo de prueba** solo en los tests (no aparece en la app): 4 cuerdas, Mi La Re Sol, MIDI `28 33 38 43`. Comprobar con él que el modelo del mástil da las notas correctas en las 4 cuerdas, que las octavas y unísonos se calculan bien y que la tablatura se dibuja con 4 líneas.
-- [ ] Todos los tests actuales siguen en verde.
-- [ ] Versión visible **0.5.5** y etiqueta de git **`v0.5.5`** (10).
+- [x] Un **bajo de prueba** solo en los tests (no aparece en la app): 4 cuerdas, Mi La Re Sol, MIDI `28 33 38 43`. Comprobar con él que el modelo del mástil da las notas correctas en las 4 cuerdas, que las octavas y unísonos se calculan bien y que la tablatura se dibuja con 4 líneas.
+- [x] Todos los tests actuales siguen en verde.
+- [x] Versión visible **0.5.5** y etiqueta de git **`v0.5.5`** (10).
+
+**Decisiones de la Fase 5.5** (aprobadas por el usuario tras la auditoría):
+- **Campo de las notas al aire**: se mantiene `tuning.midi` (una nota por cuerda, de la 1 a la N) en lugar de un `openMidi` nuevo; las cuerdas se leen con `stringsOf`, `stringCount` y `lowToHigh` (`core/fretboard-model.js`).
+- **Ejercicios de los módulos compartidos** que se quedan en `['guitar']`: "Octavas", "Paseo de octavas", "¿Mayor o menor?" (Oído), "Imita el acorde", "Escala con metrónomo" y "Progresión de la tonalidad". El resto de Notas del mástil, Oído, Escala y tonalidad (sus 5 ejercicios de Teoría) y el Calentamiento valen para guitarra y bajo.
+- **Cuerdas de los niveles** contadas desde la más grave (`resolveStrings`): las de Básico («6ª y 5ª») son «las dos más graves» de la afinación; en la guitarra, las mismas de siempre, y las elecciones guardadas se respetan.
+- **Oído**: el registro de las preguntas se calcula con la afinación (de la cuerda más grave al aire a la más aguda en el traste 12); en la guitarra estándar sigue siendo MIDI 40–76.
+- **Datos guardados**: `schemaVersion` sube a 4; la migración añade `instrument: 'guitar'` a las rondas ya guardadas, y las copias exportadas antes se importan bien.
+- **Estadísticas y récords**: sus claves no cambian; las de Notas ya separan las afinaciones que no son la estándar. Separar el récord del Calentamiento por instrumento queda para la Fase B1.
+- **Textos** que nombran la 6ª cuerda, «6 cuerdas» o el paso Sol–Si (glosario, lecciones y fichas): son correctos para la guitarra y se adaptan en la Fase B1.
+- **Comparación de capturas**: con la v0.5.2 (la última publicada) antes de cambiar nada, píxel a píxel, con el mismo azar y la misma fecha.
 
 **Hecho cuando**: los tests pasan (también los del bajo de prueba), la auditoría está resuelta, las capturas de las pantallas principales no muestran ningún cambio respecto a la Fase 5 y la app funciona igual en el iPhone.
 
@@ -1556,6 +1569,7 @@ El módulo es "Blues y slide"; esta fase construye la parte de blues y el slide 
 | `v0.3.0` | 3 | commit "Fase 3: Acordes abiertos, rasgueo, tablatura y Calentamiento" |
 | `v0.4.0` | 4 | commit "Fase 4: módulo Oído" |
 | `v0.5.0` | 5 | commit "Fase 5: módulo Escala y tonalidad" |
+| `v0.5.5` | 5.5 | commit "Fase 5.5: cimientos multiinstrumento" |
 
 ---
 
@@ -1614,3 +1628,4 @@ Propuestas de mejora. Las pendientes se preguntan al usuario al llegar a su fase
 
 Versión 0.5.2. | El usuario eligió arreglar todo menos las zonas táctiles de 40 px (selectores de Ajustes y de la Consulta) y pidió que se buscara la forma correcta de tocar Si°. |
 | 2026-12-22 | Plan | Integrado `CAMBIOS.md` (cimientos multiinstrumento): nueva **Fase 5.5 — Cimientos multiinstrumento** entre la 5 y la 6 (auditoría de lo que da por hecho 6 cuerdas o guitarra; `instrument` en cada afinación; número de cuerdas como parámetro en el modelo del mástil, `ui/fretboard.js` y `ui/tab.js`; reglas calculadas por MIDI; ajuste interno `instrument`; `instruments` en módulos y ejercicios; instrumento en el registro de sesiones; bajo de prueba solo en los tests; sin cambios visibles), versión `0.5.5` (10); campo `instruments` en la interfaz de ejercicios (7.1) y en el registro de sesiones (6.6.13). Regla nueva en las Convenciones de CLAUDE.md. **Modo bajo** (Fases B1 y B2, con 4 afinaciones de bajo) añadido a `docs/FUTURAS_UPDATES.md`, fuera del plan. | El usuario aprobó el modo bajo para después de la v1.0. Elegido: versión `v0.5.5`; en los módulos compartidos, cada ejercicio declara su instrumento (los que usan acordes o formas de guitarra se quedan en `['guitar']`). |
+| 2026-12-22 | 5.5 | **Cimientos multiinstrumento**, sin cambios visibles. Auditoría de lo que daba por hecho 6 cuerdas o guitarra, aprobada por el usuario. Afinaciones con `instrument` y número de cuerdas leído de `tuning.midi` (`stringsOf`, `stringCount`, `lowToHigh`, `resolveStrings`). Modelo del mástil, mástil SVG (cuerdas, marcas y zonas táctiles), tablatura (N líneas), guía de ritmo, Notas, Oído (registro calculado con la afinación), «¿Qué intervalo hay?», Calentamiento, Afinaciones y esquemas del glosario para N cuerdas. **Formas de octava calculadas por MIDI** (`octaveShapes`; en la estándar, las mismas 5 de 4.3). Ajuste interno `instrument` (solo guitarra, sin pantalla); `instruments` en módulos, ejercicios y herramientas (lista Herramientas movida a `data/modules.js`), validado al arrancar; cada ronda guarda su instrumento; `schemaVersion` 4 con migración. Tests nuevos con un **bajo de prueba** de 4 cuerdas (`tests/bass.test.js`) y de migración, ajustes e instrumentos. Comprobación: 371 de 384 capturas idénticas píxel a píxel a las de la v0.5.2 (las demás, el número de versión y la cuenta atrás de Práctica); 99 rondas (33 ejercicios × 3 niveles, EN y Drop D) sin errores; atrás del sistema en Pixel 7. Cambios al plan: decisiones de la Fase 5.5, `tuning.midi` en lugar de `openMidi` (también en CLAUDE.md), 3, 4.2, 4.3 y 7.6; pendientes para la Fase B1 en `docs/FUTURAS_UPDATES.md`. Versión 0.5.5. | Aprobadas todas las propuestas de la auditoría (`tuning.midi`, `schemaVersion` 4, ejercicios por instrumento, comparación con la v0.5.2). El usuario pidió recortar la comparación de capturas para no tardar tanto. |

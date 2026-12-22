@@ -1,7 +1,7 @@
 // Piezas comunes de los ejercicios de Notas del mástil (BUILD_PLAN 8, Fase 2), sin DOM:
 // niveles, cuerdas de cada nivel, claves de estadística y textos de posiciones.
 
-import { midiAt } from '../../core/fretboard-model.js';
+import { midiAt, resolveStrings, STANDARD_TUNING } from '../../core/fretboard-model.js';
 import { mod12 } from '../../core/theory.js';
 import { LETTER_PC } from '../../core/notation.js';
 import { fillTemplate } from '../../core/glossary.js';
@@ -9,14 +9,13 @@ import { NOTES_TEXTS } from '../../data/concepts.js';
 
 export const NATURAL_PCS = Object.freeze(Object.values(LETTER_PC).sort((a, b) => a - b));
 export const ALL_PCS = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-export const ALL_STRINGS = Object.freeze([6, 5, 4, 3, 2, 1]);
 
 export const notePool = (naturalsOnly) => (naturalsOnly ? NATURAL_PCS : ALL_PCS);
 export const isNatural = (pc) => NATURAL_PCS.includes(mod12(pc));
 
 /**
  * Niveles de los ejercicios de Notas (tabla "Niveles, resto de ejercicios" de la Fase 2):
- * trastes, cuerdas (en Básico, las que se elijan; 6ª y 5ª por defecto), notas y tiempo.
+ * trastes, cuerdas (en Básico, las que se elijan; las dos más graves por defecto), notas y tiempo.
  */
 export const NOTE_LEVELS = Object.freeze({
   basico: Object.freeze({ fromFret: 0, toFret: 5, naturalsOnly: true, chooseStrings: true, timeLimit: null, seconds: 20 }),
@@ -24,7 +23,11 @@ export const NOTE_LEVELS = Object.freeze({
   avanzado: Object.freeze({ fromFret: 0, toFret: 12, naturalsOnly: false, chooseStrings: false, timeLimit: 5, seconds: 7 }),
 });
 
-/** Opción "Cuerdas" de la preparación, solo en Básico ("6 y 5, configurable"). */
+/**
+ * Opción "Cuerdas" de la preparación, solo en Básico ("6 y 5, configurable"). Los valores
+ * guardados conservan su nombre de guitarra, pero se cuentan desde la cuerda más grave de la
+ * afinación (ver STRING_CHOICES): en la guitarra, la 6ª y la 5ª.
+ */
 export const STRINGS_OPTION = Object.freeze({
   id: 'strings',
   type: 'choice',
@@ -39,12 +42,18 @@ export const STRINGS_OPTION = Object.freeze({
   default: '6-5',
 });
 
-const STRING_CHOICES = Object.freeze({ '6-5': [6, 5], 6: [6], 5: [5], all: ALL_STRINGS });
+/** Cuerdas de cada valor de la opción, contadas desde la más grave (resolveStrings). */
+const STRING_CHOICES = Object.freeze({
+  '6-5': Object.freeze({ low: Object.freeze([0, 1]) }), // las dos más graves
+  6: Object.freeze({ low: Object.freeze([0]) }),        // la más grave
+  5: Object.freeze({ low: Object.freeze([1]) }),        // la segunda más grave
+  all: 'all',
+});
 
-/** Cuerdas de un nivel: en Básico, las elegidas en la preparación; en el resto, todas. */
-export function levelStrings(params, options = {}) {
-  if (!params.chooseStrings) return [...ALL_STRINGS];
-  return [...(STRING_CHOICES[options.strings] ?? STRING_CHOICES[STRINGS_OPTION.default])];
+/** Cuerdas de un nivel en una afinación: en Básico, las elegidas en la preparación; en el resto, todas. */
+export function levelStrings(params, options = {}, tuning = STANDARD_TUNING) {
+  if (!params.chooseStrings) return resolveStrings('all', tuning);
+  return resolveStrings(STRING_CHOICES[options.strings] ?? STRING_CHOICES[STRINGS_OPTION.default], tuning);
 }
 
 /** Sufijo de las claves y récords con una afinación que no es la estándar. */
@@ -59,7 +68,7 @@ export function position(string, fret, tuning) {
   return { string, fret, midi, pc: mod12(midi) };
 }
 
-/** Posiciones de unas cuerdas en un rango de trastes (de la 6ª a la 1ª), con filtro opcional. */
+/** Posiciones de unas cuerdas en un rango de trastes (de la más grave a la 1ª), con filtro opcional. */
 export function positionsIn({ strings, fromFret, toFret, tuning, filter = () => true }) {
   const list = [];
   for (const string of [...strings].sort((a, b) => b - a)) {

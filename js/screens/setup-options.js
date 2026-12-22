@@ -303,7 +303,8 @@ export function stopSetupSound() {
  * velocidad (6.7). Si la tonalidad es «Al azar», se enseña la primera del nivel.
  */
 export function warmupPreview(exercise, setup) {
-  const plan = exercise.generate(exercise.levels[setup.level], null, { options: setup.options, level: setup.level, accidentals: settings.get('accidentals') });
+  const tuning = getTuning(setup.tuning);
+  const plan = exercise.generate(exercise.levels[setup.level], null, { options: setup.options, level: setup.level, tuning: tuning.midi, accidentals: settings.get('accidentals') });
   const preview = plan.preview ?? {
     title: 'Patrón',
     label: 'Tablatura de la ida',
@@ -311,6 +312,6 @@ export function warmupPreview(exercise, setup) {
   };
   return [
     h('h2', { class: 'section-title' }, preview.title),
-    h('div', { class: 'card setup__tab' }, Tab(preview.tab, { tuning: getTuning(setup.tuning), bpm: plan.startBpm, player: true, fretboardToggle: true, label: preview.label })),
+    h('div', { class: 'card setup__tab' }, Tab(preview.tab, { tuning, bpm: plan.startBpm, player: true, fretboardToggle: true, label: preview.label })),
   ];
 }

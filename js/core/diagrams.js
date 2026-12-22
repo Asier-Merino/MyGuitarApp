@@ -38,16 +38,13 @@
 
 import { mod12, noteFunction, intervalInfo } from './theory.js';
 import { LETTER_PC } from './notation.js';
-import { STRINGS, STANDARD_TUNING, midiAt, unisonsOf, octavesOf } from './fretboard-model.js';
-import { getTuning } from '../data/tunings.js';
+import { midiAt, unisonsOf, octavesOf, lowToHigh } from './fretboard-model.js';
+import { getTuning, standardTuningOf } from '../data/tunings.js';
 import { getChord } from '../data/chords.js';
 import { keyScale, keyChords, majorScalePosition } from './keys.js';
 import { keyProgression } from './progressions.js';
 
 export const DIAGRAM_TYPES = Object.freeze(['fretboard', 'chord', 'tab', 'beats', 'strum', 'key']);
-
-/** Cuerdas de la 6ª (grave) a la 1ª (aguda). */
-const LOW_TO_HIGH = Object.freeze([...STRINGS].reverse());
 
 const NATURAL_PCS = Object.freeze(Object.values(LETTER_PC).sort((a, b) => a - b));
 
@@ -65,41 +62,42 @@ export function naturalSemitonePcs() {
 
 function selectPositions(diagram, concept, tuning, opts) {
   const { fromFret, toFret, points } = diagram;
+  const allStrings = lowToHigh(tuning); // de la más grave a la más aguda
   const frets = [];
   for (let f = fromFret; f <= toFret; f++) frets.push(f);
-  const strings = points.strings ?? (points.string ? [points.string] : LOW_TO_HIGH);
+  const strings = points.strings ?? (points.string ? [points.string] : allStrings);
   switch (points.select) {
     case 'naturals':
       return strings.flatMap((string) => frets
         .filter((fret) => NATURAL_PCS.includes(mod12(midiAt(string, fret, tuning))))
         .map((fret) => ({ string, fret })));
     case 'open':
-      return LOW_TO_HIGH.map((string) => ({ string, fret: 0 }));
+      return allStrings.map((string) => ({ string, fret: 0 }));
     case 'string':
       return frets.map((fret) => ({ string: points.string, fret }));
     case 'sound':
       // La primera nota es el punto de partida (highlight 'start'), p. ej. en los intervalos.
       return (concept.sound?.midi ?? []).map((midi, i) => ({ string: points.string, fret: midi - tuning[points.string], start: i === 0 }));
     case 'frets':
-      return LOW_TO_HIGH.flatMap((string) => points.frets.map((fret) => ({ string, fret })));
+      return allStrings.flatMap((string) => points.frets.map((fret) => ({ string, fret })));
     case 'unison':
       return [
         { string: points.string, fret: points.fret, start: true },
         ...unisonsOf(points.string, points.fret, { fromFret, toFret, tuning }),
       ];
     case 'octaves': {
-      // Formas de octava hacia agudos, encadenadas (6ª → 4ª → 2ª…), sin repetir posiciones.
+      // Formas de octava hacia agudos, encadenadas (6ª → 4ª → 2ª… en la guitarra), sin repetir posiciones.
       const found = [{ string: points.string, fret: points.fret, start: true }];
       for (let i = 0; i < found.length; i++) {
-        for (const o of octavesOf(found[i].string, found[i].fret, { minFret: fromFret, maxFret: toFret })) {
+        for (const o of octavesOf(found[i].string, found[i].fret, { minFret: fromFret, maxFret: toFret, tuning })) {
           if (o.direction === 'up' && !found.some((p) => p.string === o.string && p.fret === o.fret)) found.push({ string: o.string, fret: o.fret });
         }
       }
       return found;
     }
     case 'five-fret-rule':
-      // Para cada cuerda (6ª a 2ª), el traste que suena como la siguiente más aguda al aire.
-      return LOW_TO_HIGH.slice(0, -1).flatMap((string) => {
+      // Para cada cuerda (de la más grave a la 2ª), el traste que suena como la siguiente más aguda al aire.
+      return allStrings.slice(0, -1).flatMap((string) => {
         const gap = tuning[string - 1] - tuning[string];
         return [{ string, fret: gap, gap }, { string: string - 1, fret: 0, gap }];
       });
@@ -134,6 +132,7 @@ export function fretboardDiagramPoints(concept, opts = {}) {
   const tuningData = getTuning(diagram.tuning ?? 'standard');
   if (!tuningData) throw new Error(`${concept.id}: afinación ${diagram.tuning}`);
   const tuning = tuningData.midi;
+  const reference = standardTuningOf(tuningData.instrument).midi;
   const semis = naturalSemitonePcs();
   const root = diagram.colorBy === 'function' ? tuningData.name.root : undefined;
   if (diagram.colorBy === 'function' && root === undefined) throw new Error(`${concept.id}: la afinación no tiene nota de nombre`);
@@ -146,7 +145,7 @@ export function fretboardDiagramPoints(concept, opts = {}) {
     const pc = mod12(midi);
     let color = 'neutral';
     if (diagram.highlight === 'natural-semitones' && semis.includes(pc)) color = 'amber';
-    if (diagram.highlight === 'changed' && tuning[string] !== STANDARD_TUNING[string]) color = 'amber';
+    if (diagram.highlight === 'changed' && tuning[string] !== reference[string]) color = 'amber';
     if (diagram.highlight === 'accidentals' && !NATURAL_PCS.includes(pc)) color = 'amber';
     if (diagram.highlight === 'start' && start) color = 'amber';
     if (diagram.highlight === 'gap' && gap !== undefined && gap !== RULE_GAP) color = 'amber';

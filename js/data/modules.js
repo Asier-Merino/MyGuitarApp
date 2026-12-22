@@ -1,5 +1,12 @@
 // Secciones y módulos de la app (BUILD_PLAN 1 y 6.6.2), sin DOM.
 // `phase`: fase en la que se construye. Mientras no esté construido, se muestra como "Próximamente".
+// `instruments`: instrumentos para los que vale cada módulo, ejercicio y herramienta (Fase 5.5);
+// por defecto, solo la guitarra.
+
+import { DEFAULT_INSTRUMENT } from './tunings.js';
+
+const GUITAR = Object.freeze(['guitar']);
+const GUITAR_AND_BASS = Object.freeze(['guitar', 'bass']);
 
 export const SECTIONS = Object.freeze({
   teoria: Object.freeze({ id: 'teoria', title: 'Teoría', subtitle: 'Sin guitarra' }),
@@ -16,16 +23,16 @@ export const LEVELS = Object.freeze([
 
 export const LEVEL_IDS = Object.freeze(LEVELS.map((l) => l.id));
 
-const m = (slug, props) => Object.freeze({ slug, lesson: false, reference: null, ...props });
+const m = (slug, props) => Object.freeze({ slug, lesson: false, reference: null, instruments: GUITAR, ...props });
 
 export const MODULES = Object.freeze([
-  m('notas', { title: 'Notas del mástil', icon: 'note', phase: 2, lesson: true, reference: 'El mástil con todas las notas' }),
+  m('notas', { title: 'Notas del mástil', icon: 'note', phase: 2, instruments: GUITAR_AND_BASS, lesson: true, reference: 'El mástil con todas las notas' }),
   m('acordes', { title: 'Acordes abiertos', practiceTitle: 'Acordes abiertos (con rasgueo)', icon: 'chord', phase: 3, lesson: true, reference: 'Biblioteca de acordes' }),
-  m('oido', { title: 'Oído', icon: 'ear', phase: 4 }),
-  m('tonalidad', { title: 'Escala y tonalidad', icon: 'scale', phase: 5, lesson: true, reference: 'Escala y acordes de cada tonalidad' }),
+  m('oido', { title: 'Oído', icon: 'ear', phase: 4, instruments: GUITAR_AND_BASS }),
+  m('tonalidad', { title: 'Escala y tonalidad', icon: 'scale', phase: 5, instruments: GUITAR_AND_BASS, lesson: true, reference: 'Escala y acordes de cada tonalidad' }),
   m('blues', { title: 'Blues y slide', icon: 'blues', phase: 6, lesson: true, reference: 'Cajas y 12 compases' }),
   m('caged', { title: 'CAGED', icon: 'caged', phase: 8, lesson: true, reference: 'Explorador de las 5 formas' }),
-  m('calentamiento', { title: 'Calentamiento', icon: 'warmup', phase: 3 }),
+  m('calentamiento', { title: 'Calentamiento', icon: 'warmup', phase: 3, instruments: GUITAR_AND_BASS }),
 ]);
 
 /** Orden de los módulos en cada sección (BUILD_PLAN 6.6.2). */
@@ -40,22 +47,23 @@ export const MIXED_SESSION_PHASE = 9;
 /**
  * Ejercicios previstos (BUILD_PLAN 8). Solo nombre y frase de la preparación: el ejercicio
  * en sí (con howTo, concepts, check y why) se registra en su fase. `tunings` sigue 7.6.
+ * `instruments`: los que usan acordes o formas propias de la guitarra se quedan en GUITAR.
  */
-const x = (module, section, slug, title, description, { tunings = 'standard', phase }) =>
-  Object.freeze({ id: `${module}.${section}.${slug}`, module, section, slug, title, description, tunings, phase });
+const x = (module, section, slug, title, description, { tunings = 'standard', phase, instruments = GUITAR }) =>
+  Object.freeze({ id: `${module}.${section}.${slug}`, module, section, slug, title, description, tunings, phase, instruments });
 
 export const PLANNED_EXERCISES = Object.freeze([
-  x('notas', 'teoria', 'que-nota', '¿Qué nota es?', 'Se ilumina un traste y respondes qué nota es.', { tunings: 'any', phase: 2 }),
-  x('notas', 'teoria', 'encuentrala', 'Encuéntrala', 'Te piden una nota en una cuerda y la tocas en el mástil.', { tunings: 'any', phase: 2 }),
-  x('notas', 'teoria', 'todas-en-una-cuerda', 'Todas en una cuerda', 'Encuentras todas las posiciones de una nota en una cuerda, del traste 0 al 12.', { tunings: 'any', phase: 2 }),
+  x('notas', 'teoria', 'que-nota', '¿Qué nota es?', 'Se ilumina un traste y respondes qué nota es.', { tunings: 'any', phase: 2, instruments: GUITAR_AND_BASS }),
+  x('notas', 'teoria', 'encuentrala', 'Encuéntrala', 'Te piden una nota en una cuerda y la tocas en el mástil.', { tunings: 'any', phase: 2, instruments: GUITAR_AND_BASS }),
+  x('notas', 'teoria', 'todas-en-una-cuerda', 'Todas en una cuerda', 'Encuentras todas las posiciones de una nota en una cuerda, del traste 0 al 12.', { tunings: 'any', phase: 2, instruments: GUITAR_AND_BASS }),
   x('notas', 'teoria', 'octavas', 'Octavas', 'Ves una nota marcada en el mástil y tocas su octava con la forma correcta.', { phase: 2 }),
-  x('notas', 'teoria', 'unisonos', 'Unísonos', 'Ves un punto marcado y tocas la misma nota exacta en la cuerda indicada.', { tunings: 'any', phase: 2 }),
-  x('notas', 'teoria', 'rellena', 'Rellena el mástil', 'Completas una cuerda vacía, del traste 0 al 12.', { tunings: 'any', phase: 2 }),
-  x('notas', 'teoria', 'contrarreloj', 'Contrarreloj', 'Todos los aciertos que puedas en 60 segundos.', { tunings: 'any', phase: 2 }),
-  x('notas', 'practica', 'todas-las-cuerdas', 'Nota por todas las cuerdas', 'La app dice una nota y la tocas en las 6 cuerdas antes de que acabe el tiempo.', { tunings: 'any', phase: 2 }),
-  x('notas', 'practica', 'cuerda-a-cuerda', 'Cuerda a cuerda', 'Eliges una cuerda y la app dice notas al azar para que las toques.', { tunings: 'any', phase: 2 }),
+  x('notas', 'teoria', 'unisonos', 'Unísonos', 'Ves un punto marcado y tocas la misma nota exacta en la cuerda indicada.', { tunings: 'any', phase: 2, instruments: GUITAR_AND_BASS }),
+  x('notas', 'teoria', 'rellena', 'Rellena el mástil', 'Completas una cuerda vacía, del traste 0 al 12.', { tunings: 'any', phase: 2, instruments: GUITAR_AND_BASS }),
+  x('notas', 'teoria', 'contrarreloj', 'Contrarreloj', 'Todos los aciertos que puedas en 60 segundos.', { tunings: 'any', phase: 2, instruments: GUITAR_AND_BASS }),
+  x('notas', 'practica', 'todas-las-cuerdas', 'Nota por todas las cuerdas', 'La app dice una nota y la tocas en las 6 cuerdas antes de que acabe el tiempo.', { tunings: 'any', phase: 2, instruments: GUITAR_AND_BASS }),
+  x('notas', 'practica', 'cuerda-a-cuerda', 'Cuerda a cuerda', 'Eliges una cuerda y la app dice notas al azar para que las toques.', { tunings: 'any', phase: 2, instruments: GUITAR_AND_BASS }),
   x('notas', 'practica', 'paseo-octavas', 'Paseo de octavas', 'La app dice una nota y la tocas; después, su octava.', { phase: 2 }),
-  x('notas', 'practica', 'unisonos', 'Unísonos', 'La app dice un punto del mástil; lo tocas y después su unísono en la cuerda de al lado.', { tunings: 'any', phase: 2 }),
+  x('notas', 'practica', 'unisonos', 'Unísonos', 'La app dice un punto del mástil; lo tocas y después su unísono en la cuerda de al lado.', { tunings: 'any', phase: 2, instruments: GUITAR_AND_BASS }),
   x('acordes', 'teoria', 'que-acorde', '¿Qué acorde es?', 'Ves un diagrama de acorde y eliges cuál es entre 4 opciones.', { phase: 3 }),
   x('acordes', 'teoria', 'construyelo', 'Constrúyelo', 'Te piden un acorde y lo construyes en un diagrama vacío.', { phase: 3 }),
   x('acordes', 'teoria', 'que-notas', '¿Qué notas tiene?', 'Eliges todas las notas que forman un acorde.', { phase: 3 }),
@@ -66,18 +74,18 @@ export const PLANNED_EXERCISES = Object.freeze([
   x('acordes', 'practica', 'acorde-cantado', 'Acorde cantado', 'La app dice un acorde al azar y tú lo tocas.', { phase: 3 }),
   x('acordes', 'practica', 'rasgueo', 'Rasgueo', 'Tocas una progresión con un patrón de rasgueo, al ritmo del metrónomo.', { phase: 3 }),
   x('oido', 'teoria', 'mayor-menor', '¿Mayor o menor?', 'Suena un acorde y decides si es mayor o menor.', { phase: 4 }),
-  x('oido', 'teoria', 'agudo-grave', '¿Más agudo o más grave?', 'Suenan dos notas y decides si la segunda es más aguda o más grave.', { phase: 4 }),
-  x('oido', 'teoria', 'que-intervalo', '¿Qué intervalo es?', 'Suenan dos notas, una detrás de otra, y eliges el intervalo que hay entre ellas.', { phase: 4 }),
-  x('oido', 'practica', 'encuentra-la-nota', 'Encuentra la nota', 'Suena una nota y la buscas en tu guitarra.', { tunings: 'any', phase: 4 }),
+  x('oido', 'teoria', 'agudo-grave', '¿Más agudo o más grave?', 'Suenan dos notas y decides si la segunda es más aguda o más grave.', { phase: 4, instruments: GUITAR_AND_BASS }),
+  x('oido', 'teoria', 'que-intervalo', '¿Qué intervalo es?', 'Suenan dos notas, una detrás de otra, y eliges el intervalo que hay entre ellas.', { phase: 4, instruments: GUITAR_AND_BASS }),
+  x('oido', 'practica', 'encuentra-la-nota', 'Encuentra la nota', 'Suena una nota y la buscas en tu guitarra.', { tunings: 'any', phase: 4, instruments: GUITAR_AND_BASS }),
   x('oido', 'practica', 'imita-el-acorde', 'Imita el acorde', 'Suena un acorde abierto y lo tocas en tu guitarra.', { phase: 4 }),
-  x('tonalidad', 'teoria', 'construye-escala', 'Construye la escala', 'Ves la fundamental de una tonalidad y eliges, una a una, las notas de su escala mayor.', { phase: 5 }),
-  x('tonalidad', 'teoria', 'que-grado', '¿Qué grado es?', 'Ves un acorde y una tonalidad, y eliges su grado en números romanos.', { phase: 5 }),
-  x('tonalidad', 'teoria', 'que-acordes', '¿Qué acordes tiene la tonalidad?', 'Ves una tonalidad y marcas sus 7 acordes entre varios.', { phase: 5 }),
-  x('tonalidad', 'teoria', 'que-intervalo', '¿Qué intervalo hay?', 'Ves dos puntos en el mástil y eliges el intervalo que hay entre ellos.', { phase: 5 }),
-  x('tonalidad', 'teoria', 'completa-progresion', 'Completa la progresión', 'A una progresión por grados le falta un acorde y eliges cuál va.', { phase: 5 }),
+  x('tonalidad', 'teoria', 'construye-escala', 'Construye la escala', 'Ves la fundamental de una tonalidad y eliges, una a una, las notas de su escala mayor.', { phase: 5, instruments: GUITAR_AND_BASS }),
+  x('tonalidad', 'teoria', 'que-grado', '¿Qué grado es?', 'Ves un acorde y una tonalidad, y eliges su grado en números romanos.', { phase: 5, instruments: GUITAR_AND_BASS }),
+  x('tonalidad', 'teoria', 'que-acordes', '¿Qué acordes tiene la tonalidad?', 'Ves una tonalidad y marcas sus 7 acordes entre varios.', { phase: 5, instruments: GUITAR_AND_BASS }),
+  x('tonalidad', 'teoria', 'que-intervalo', '¿Qué intervalo hay?', 'Ves dos puntos en el mástil y eliges el intervalo que hay entre ellos.', { phase: 5, instruments: GUITAR_AND_BASS }),
+  x('tonalidad', 'teoria', 'completa-progresion', 'Completa la progresión', 'A una progresión por grados le falta un acorde y eliges cuál va.', { phase: 5, instruments: GUITAR_AND_BASS }),
   x('tonalidad', 'practica', 'escala', 'Escala con metrónomo', 'Tocas la escala mayor en una posición, subiendo y bajando, con tablatura y metrónomo.', { phase: 5 }),
   x('tonalidad', 'practica', 'progresion', 'Progresión de la tonalidad', 'Tocas una progresión por grados en una tonalidad, con metrónomo.', { phase: 5 }),
-  x('calentamiento', 'practica', 'cromatico', 'Un dedo por traste', 'Recorres las 6 cuerdas con un dedo por traste, con tablatura y metrónomo, y el tempo sube solo.', { tunings: 'any', phase: 3 }),
+  x('calentamiento', 'practica', 'cromatico', 'Un dedo por traste', 'Recorres las 6 cuerdas con un dedo por traste, con tablatura y metrónomo, y el tempo sube solo.', { tunings: 'any', phase: 3, instruments: GUITAR_AND_BASS }),
 ]);
 
 export function getModule(slug) {
@@ -88,13 +96,24 @@ export function moduleTitle(mod, section) {
   return (section === 'practica' && mod.practiceTitle) || mod.title;
 }
 
-export function sectionModules(section) {
-  return (SECTION_MODULES[section] ?? []).map(getModule);
+/** true si un módulo, ejercicio o herramienta vale para un instrumento. */
+export const forInstrument = (item, instrument = DEFAULT_INSTRUMENT) => item.instruments.includes(instrument);
+
+export function sectionModules(section, instrument = DEFAULT_INSTRUMENT) {
+  return (SECTION_MODULES[section] ?? []).map(getModule).filter((mod) => forInstrument(mod, instrument));
 }
 
-export function moduleExercises(section, slug) {
-  return PLANNED_EXERCISES.filter((e) => e.section === section && e.module === slug);
+export function moduleExercises(section, slug, instrument = DEFAULT_INSTRUMENT) {
+  return PLANNED_EXERCISES.filter((e) => e.section === section && e.module === slug && forInstrument(e, instrument));
 }
+
+/** Herramientas sueltas para tocar (6.6.1), en la fila Herramientas del Inicio. */
+export const TOOLS = Object.freeze([
+  Object.freeze({ id: 'metronome', href: '#/metronomo', iconName: 'metronome', title: 'Metrónomo', instruments: GUITAR_AND_BASS }),
+]);
+
+/** Herramientas de un instrumento. */
+export const toolsFor = (instrument = DEFAULT_INSTRUMENT) => TOOLS.filter((t) => forInstrument(t, instrument));
 
 export function getPlannedExercise(section, slug, exerciseSlug) {
   return PLANNED_EXERCISES.find((e) => e.section === section && e.module === slug && e.slug === exerciseSlug) ?? null;

@@ -1,10 +1,11 @@
 // Registro de ejercicios (BUILD_PLAN 7.1), sin DOM. Cada ejercicio declara howTo, concepts,
-// tunings, niveles y sus funciones; check() devuelve también `why`. Al cargar se valida
-// cada definición: un ejercicio mal declarado da error al arrancar y en los tests.
+// tunings, niveles y sus funciones; check() devuelve también `why`. Sus instrumentos se
+// declaran al anunciarlo en data/modules.js. Al cargar se valida cada definición: un
+// ejercicio mal declarado da error al arrancar y en los tests.
 
 import { LEVEL_IDS, getPlannedExercise, getModule } from '../data/modules.js';
 import { getConcept } from '../data/concepts.js';
-import { TUNING_IDS } from '../data/tunings.js';
+import { TUNING_IDS, INSTRUMENT_IDS } from '../data/tunings.js';
 import { NOTES_THEORY_EXERCISES } from '../modules/notes/theory-exercises.js';
 import { NOTES_PRACTICE_EXERCISES } from '../modules/notes/practice-exercises.js';
 import { CHORDS_THEORY_EXERCISES } from '../modules/chords/theory-exercises.js';
@@ -46,6 +47,14 @@ export function validateExercise(def) {
   for (const id of def.concepts ?? []) need(getConcept(id), `concepto ${id} no existe`);
   need(def.tunings === 'standard' || def.tunings === 'any'
     || (Array.isArray(def.tunings) && def.tunings.length && def.tunings.every((t) => TUNING_IDS.includes(t))), 'tunings');
+  // Instrumentos (Fase 5.5): se declaran al anunciar el ejercicio en modules.js, y su módulo los admite.
+  const planned = getPlannedExercise(def.section, def.module, def.slug);
+  need(planned, 'anunciado en modules.js');
+  if (planned) {
+    const moduleInstruments = getModule(def.module)?.instruments ?? [];
+    need(Array.isArray(planned.instruments) && planned.instruments.length > 0
+      && planned.instruments.every((i) => INSTRUMENT_IDS.includes(i) && moduleInstruments.includes(i)), 'instruments');
+  }
   need(def.levels && LEVEL_IDS.every((l) => def.levels[l] && typeof def.levels[l] === 'object'), 'los 3 niveles');
   for (const fn of ['generate', 'statKeys']) need(typeof def[fn] === 'function', fn);
   need(def.runner === undefined || (def.section === 'teoria' ? THEORY_RUNNERS : PRACTICE_RUNNERS).includes(def.runner), 'runner');

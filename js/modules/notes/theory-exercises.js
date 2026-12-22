@@ -2,13 +2,13 @@
 // dibuja lo hacen las herramientas que pasa el motor en `ctx`. Todo se calcula por MIDI a
 // partir de la afinación de la ronda; las respuestas de nota se comparan por pitch class.
 
-import { octavesOf, unisonsOf, unisonOn } from '../../core/fretboard-model.js';
+import { octavesOf, unisonsOf, unisonOn, resolveStrings } from '../../core/fretboard-model.js';
 import { mod12, interval } from '../../core/theory.js';
 import { pickWeighted } from '../../core/stats.js';
 import { fillTemplate } from '../../core/glossary.js';
 import { EXERCISE_TEXTS } from '../../data/concepts.js';
 import {
-  NOTE_LEVELS, STRINGS_OPTION, ALL_STRINGS, notePool, isNatural, levelStrings, positionKey, tuningSuffix,
+  NOTE_LEVELS, STRINGS_OPTION, notePool, isNatural, levelStrings, positionKey, tuningSuffix,
   position, positionsIn, fretsOf, fretWindow, positionText, fretsText, positionsText, positionsTextAll,
 } from './common.js';
 
@@ -29,7 +29,7 @@ const WHICH = EXERCISE_TEXTS['notas.teoria.que-nota'];
 /** Posiciones posibles de "¿Qué nota es?" con un nivel, unas opciones y una afinación. */
 export function whichNoteCandidates(params, options, tuning) {
   return positionsIn({
-    strings: levelStrings(params, options),
+    strings: levelStrings(params, options, tuning),
     fromFret: params.fromFret,
     toFret: params.toFret,
     tuning,
@@ -332,7 +332,7 @@ export const octaves = base('octavas', {
     .map(([id, p]) => [id, Object.freeze({ ...p, boardTo: OCTAVE_BOARD[id] })]))),
 
   generate(params, rng, { stats = {}, previousKey = null, tuning, tuningId, options = {}, now = Date.now() }) {
-    const range = { minFret: 0, maxFret: params.boardTo };
+    const range = { minFret: 0, maxFret: params.boardTo, tuning };
     const candidates = whichNoteCandidates(params, options, tuning)
       .filter((p) => octavesOf(p.string, p.fret, range).length > 0);
     const pos = pickWeighted(candidates, {
@@ -407,20 +407,23 @@ const UNI = EXERCISE_TEXTS['notas.teoria.unisonos'];
 
 /**
  * Niveles de Unísonos (tabla de la Fase 2):
- *  Básico: el punto en la 5ª o la 4ª y el unísono en la cuerda grave de al lado.
+ *  Básico: el punto en la 2ª o la 3ª cuerda más grave (la 5ª o la 4ª en la guitarra) y el
+ *  unísono en la cuerda grave de al lado.
  *  Intermedio: cualquier cuerda, hacia la de al lado en las dos direcciones.
  *  Avanzado: todos los unísonos del punto entre los trastes 0 y 15.
+ * strings: cuerdas de los puntos, contadas desde la más grave (resolveStrings).
  */
 export const UNISON_LEVELS = Object.freeze({
-  basico: Object.freeze({ mode: 'lower', strings: Object.freeze([5, 4]), toFret: 12, timeLimit: null, seconds: 20 }),
-  intermedio: Object.freeze({ mode: 'neighbor', strings: ALL_STRINGS, toFret: 12, timeLimit: 10, seconds: 12 }),
-  avanzado: Object.freeze({ mode: 'all', strings: ALL_STRINGS, toFret: 15, timeLimit: 5, seconds: 7 }),
+  basico: Object.freeze({ mode: 'lower', strings: Object.freeze({ low: Object.freeze([1, 2]) }), toFret: 12, timeLimit: null, seconds: 20 }),
+  intermedio: Object.freeze({ mode: 'neighbor', strings: 'all', toFret: 12, timeLimit: 10, seconds: 12 }),
+  avanzado: Object.freeze({ mode: 'all', strings: 'all', toFret: 15, timeLimit: 5, seconds: 7 }),
 });
 
-/** Cuerdas de destino posibles de un punto según el nivel. */
-function unisonTargets(params, string) {
-  if (params.mode === 'lower') return [string + 1];
-  if (params.mode === 'neighbor') return [string + 1, string - 1].filter((s) => s >= 1 && s <= 6);
+/** Cuerdas de destino posibles de un punto según el nivel (las que existen en la afinación). */
+function unisonTargets(params, string, tuning) {
+  const exists = (s) => Number.isInteger(tuning[s]);
+  if (params.mode === 'lower') return [string + 1].filter(exists);
+  if (params.mode === 'neighbor') return [string + 1, string - 1].filter(exists);
   return null;
 }
 
@@ -430,9 +433,9 @@ function unisonTargets(params, string) {
  */
 export function unisonCandidates(params, tuning) {
   const range = { fromFret: 0, toFret: params.toFret, tuning };
-  return positionsIn({ strings: params.strings, fromFret: 0, toFret: params.toFret, tuning })
+  return positionsIn({ strings: resolveStrings(params.strings, tuning), fromFret: 0, toFret: params.toFret, tuning })
     .map((p) => {
-      const targets = unisonTargets(params, p.string);
+      const targets = unisonTargets(params, p.string, tuning);
       const options = targets
         ? targets.map((t) => unisonOn(p.string, p.fret, t, range)).filter(Boolean).map((u) => [u])
         : [unisonsOf(p.string, p.fret, range)].filter((list) => list.length > 0);
@@ -569,11 +572,11 @@ export const unisonsTheory = base('unisonos', {
 
 const FILL = EXERCISE_TEXTS['notas.teoria.rellena'];
 
-/** Niveles de Rellena el mástil (tabla de la Fase 2). */
+/** Niveles de Rellena el mástil (tabla de la Fase 2). strings: contadas desde la más grave (resolveStrings). */
 export const FILL_LEVELS = Object.freeze({
-  basico: Object.freeze({ strings: Object.freeze([6, 5]), twoStrings: false, naturalsOnly: true, hints: Object.freeze([0, 5, 7, 12]), timeLimit: null }),
-  intermedio: Object.freeze({ strings: ALL_STRINGS, twoStrings: false, naturalsOnly: false, hints: Object.freeze([0]), timeLimit: null }),
-  avanzado: Object.freeze({ strings: ALL_STRINGS, twoStrings: true, naturalsOnly: false, hints: Object.freeze([]), timeLimit: 60, twoStringsTimeLimit: 90 }),
+  basico: Object.freeze({ strings: Object.freeze({ low: Object.freeze([0, 1]) }), twoStrings: false, naturalsOnly: true, hints: Object.freeze([0, 5, 7, 12]), timeLimit: null }),
+  intermedio: Object.freeze({ strings: 'all', twoStrings: false, naturalsOnly: false, hints: Object.freeze([0]), timeLimit: null }),
+  avanzado: Object.freeze({ strings: 'all', twoStrings: true, naturalsOnly: false, hints: Object.freeze([]), timeLimit: 60, twoStringsTimeLimit: 90 }),
 });
 export const FILL_FRETS = Object.freeze({ from: 0, to: 12 });
 
@@ -592,9 +595,10 @@ export const fillBoard = base('rellena', {
   /** Un puzle: las cuerdas, sus casillas (dadas o por rellenar) y el tiempo (o null). */
   generate(params, rng, { tuning, tuningId }) {
     const two = params.twoStrings && rng.next() < 0.5;
+    const pool = resolveStrings(params.strings, tuning);
     const strings = two
-      ? rng.sample(params.strings, 2).sort((a, b) => b - a)
-      : [rng.pick(params.strings)];
+      ? rng.sample(pool, 2).sort((a, b) => b - a)
+      : [rng.pick(pool)];
     const cells = positionsIn({ strings, fromFret: FILL_FRETS.from, toFret: FILL_FRETS.to, tuning }).map((p) => ({
       ...p,
       key: positionKey(p.string, p.fret, tuningId),

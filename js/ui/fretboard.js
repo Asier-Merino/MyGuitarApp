@@ -1,6 +1,6 @@
-// Mástil en SVG (BUILD_PLAN 6.3). Vertical (cejuela arriba, 6ª cuerda a la izquierda) en el
-// móvil en vertical y horizontal (1ª cuerda arriba, cejuela a la izquierda) en apaisado o
-// en PC; se puede forzar en Ajustes. Cuerdas con grosor graduado, trastes finos, cejuela
+// Mástil en SVG (BUILD_PLAN 6.3). Vertical (cejuela arriba, la cuerda más grave a la izquierda)
+// en el móvil en vertical y horizontal (1ª cuerda arriba, cejuela a la izquierda) en apaisado o
+// en PC; se puede forzar en Ajustes. El número de cuerdas sale de la afinación (Fase 5.5). Cuerdas con grosor graduado, trastes finos, cejuela
 // gruesa y marcas en 3, 5, 7, 9, 15 y doble en 12. Cada punto lleva siempre su etiqueta.
 //
 // Fretboard({ fromFret, toFret, orientation, tuning, markers, onTap, playOnTap,
@@ -17,7 +17,7 @@
 
 import { settings } from '../state.js';
 import { noteNames } from './note-label.js';
-import { STANDARD_TUNING, FRET_INLAYS, midiAt } from '../core/fretboard-model.js';
+import { STANDARD_TUNING, FRET_INLAYS, midiAt, stringsOf, lowToHigh } from '../core/fretboard-model.js';
 import { mod12, interval, intervalInfo, noteFunction } from '../core/theory.js';
 import { playNote } from '../audio/synth.js';
 
@@ -32,12 +32,12 @@ const SPACING = 50;   // separación entre cuerdas
 const OPEN = 46;      // zona del traste 0, antes de la cejuela
 const TOP = 6;        // borde cuando el dibujo no empieza en la cejuela
 const END = 6;
-const ACROSS = 6 * SPACING;
 const NUM_MARGIN = 26; // números de traste / de cuerda
 const PAD = 6;
 const DOT_R = 19;
 
-const across = (orientation, string) => (orientation === 'vertical' ? 6 - string : string - 1) * SPACING + SPACING / 2;
+/** Posición de una cuerda a lo ancho del mástil, con `count` cuerdas. */
+const across = (orientation, string, count) => (orientation === 'vertical' ? count - string : string - 1) * SPACING + SPACING / 2;
 
 function svgEl(tag, attrs = {}, text) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -115,6 +115,11 @@ export function Fretboard(options = {}) {
     playNote(marker?.midi ?? midiAt(string, fret, tuning));
   }
 
+  const strings = stringsOf(tuning);
+  const count = strings.length;
+  const boardWidth = count * SPACING; // a lo ancho del mástil
+  const acrossOf = (string) => across(orientation, string, count);
+
   function draw() {
     orientation = resolveOrientation(options.orientation);
     const vertical = orientation === 'vertical';
@@ -125,8 +130,8 @@ export function Fretboard(options = {}) {
     // números de cuerda arriba (vertical) o a la izquierda (horizontal).
     const before = showStringNumbers ? NUM_MARGIN : PAD; // antes del traste 0, a lo largo
     const side = showFretNumbers ? NUM_MARGIN : PAD;      // junto al mástil, a lo ancho
-    const width = vertical ? side + ACROSS + PAD : before + L.length;
-    const height = vertical ? before + L.length : PAD + ACROSS + side;
+    const width = vertical ? side + boardWidth + PAD : before + L.length;
+    const height = vertical ? before + L.length : PAD + boardWidth + side;
     // (along, acrossPos) → (x, y)
     const pt = vertical
       ? (a, c) => [side + c, before + a]
@@ -158,37 +163,39 @@ export function Fretboard(options = {}) {
     };
 
     // Madera, marcas, trastes, cejuela y cuerdas.
-    rect(L.start, 0, L.length - L.start - END, ACROSS, 'fb-board');
+    rect(L.start, 0, L.length - L.start - END, boardWidth, 'fb-board');
     for (const inlay of FRET_INLAYS) {
       if (inlay.fret < L.firstFretted || inlay.fret > toFret) continue;
-      const positions = inlay.double ? [2 * SPACING, 4 * SPACING] : [3 * SPACING];
+      // En el centro del mástil; las dobles, una cuerda hacia cada lado.
+      const middle = boardWidth / 2;
+      const positions = inlay.double ? [middle - SPACING, middle + SPACING] : [middle];
       for (const c of positions) {
         const [cx, cy] = pt(L.center(inlay.fret), c);
         svg.append(svgEl('circle', { cx, cy, r: 7, class: 'fb-inlay' }));
       }
     }
-    if (!L.startsAtNut) line(L.start, 0, L.start, ACROSS, 'fb-fret');
-    for (let f = L.firstFretted; f <= toFret; f++) line(L.wire(f), 0, L.wire(f), ACROSS, 'fb-fret');
-    if (L.startsAtNut) rect(OPEN - 3.5, 0, 7, ACROSS, 'fb-nut');
-    for (const string of [1, 2, 3, 4, 5, 6]) {
-      const c = across(orientation, string);
+    if (!L.startsAtNut) line(L.start, 0, L.start, boardWidth, 'fb-fret');
+    for (let f = L.firstFretted; f <= toFret; f++) line(L.wire(f), 0, L.wire(f), boardWidth, 'fb-fret');
+    if (L.startsAtNut) rect(OPEN - 3.5, 0, 7, boardWidth, 'fb-nut');
+    for (const string of strings) {
+      const c = acrossOf(string);
       line(0, c, L.length - END, c, 'fb-string', { 'stroke-width': (1.5 + (string - 1) * 0.4).toFixed(1) });
     }
 
     // Números de traste y de cuerda.
     if (showFretNumbers) {
       for (let f = L.firstFretted; f <= toFret; f++) {
-        text(L.center(f), vertical ? -side / 2 - 1 : ACROSS + side / 2 + 1, String(f), 'fb-num');
+        text(L.center(f), vertical ? -side / 2 - 1 : boardWidth + side / 2 + 1, String(f), 'fb-num');
       }
     }
     if (showStringNumbers) {
-      for (const string of [1, 2, 3, 4, 5, 6]) text(-before / 2, across(orientation, string), `${string}ª`, 'fb-num');
+      for (const string of strings) text(-before / 2, acrossOf(string), `${string}ª`, 'fb-num');
     }
 
     // Zonas táctiles: todas las casillas si hay onTap; si no, solo los puntos que suenan.
     const cells = [];
     if (onTap) {
-      for (const string of [6, 5, 4, 3, 2, 1]) for (let f = fromFret; f <= toFret; f++) cells.push({ string, fret: f });
+      for (const string of lowToHigh(tuning)) for (let f = fromFret; f <= toFret; f++) cells.push({ string, fret: f });
     } else if (playOnTap) {
       cells.push(...markers.filter((m) => m.fret >= fromFret && m.fret <= toFret));
     }
@@ -197,7 +204,7 @@ export function Fretboard(options = {}) {
     // Puntos.
     for (const marker of markers) {
       if (marker.fret < fromFret || marker.fret > toFret) continue;
-      const [cx, cy] = pt(L.center(marker.fret), across(orientation, marker.string));
+      const [cx, cy] = pt(L.center(marker.fret), acrossOf(marker.string));
       const color = markerColor(marker);
       const lab = markerLabel(marker, accidentals);
       const g = svgEl('g', {
@@ -225,7 +232,7 @@ export function Fretboard(options = {}) {
     for (const cell of cells) {
       const a = cell.fret === 0 ? 0 : L.center(cell.fret) - CELL / 2;
       const la = cell.fret === 0 ? OPEN : CELL;
-      const c = across(orientation, cell.string) - SPACING / 2;
+      const c = acrossOf(cell.string) - SPACING / 2;
       const [x1, y1] = pt(a, c);
       const [x2, y2] = pt(a + la, c + SPACING);
       const marker = markers.find((m) => m.string === cell.string && m.fret === cell.fret);

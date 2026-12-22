@@ -6,7 +6,7 @@ import { h, render } from '../../ui/components.js';
 import { renderScreen } from '../../screens/screen.js';
 import { Fretboard, positionMarkers } from '../../ui/fretboard.js';
 import { NoteLabel } from '../../ui/note-label.js';
-import { positionsOf } from '../../core/fretboard-model.js';
+import { positionsOf, lowToHigh } from '../../core/fretboard-model.js';
 import { ALL_PCS } from './common.js';
 import { getModule } from '../../data/modules.js';
 
@@ -18,7 +18,7 @@ let filter = 'all';
 function positions() {
   if (filter !== 'all') return positionsOf(filter, { fromFret: RANGE.from, toFret: RANGE.to });
   const all = [];
-  for (const string of [6, 5, 4, 3, 2, 1]) for (let fret = RANGE.from; fret <= RANGE.to; fret++) all.push({ string, fret });
+  for (const string of lowToHigh()) for (let fret = RANGE.from; fret <= RANGE.to; fret++) all.push({ string, fret });
   return all;
 }
 

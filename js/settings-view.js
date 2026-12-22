@@ -9,7 +9,7 @@ import { confirmSheet } from './ui/help-sheet.js';
 import { settings, store } from './state.js';
 import { APP_NAME, APP_VERSION } from './version.js';
 import { applyUpdate, checkForUpdate } from './pwa.js';
-import { TUNINGS, getTuning } from './data/tunings.js';
+import { getTuning, instrumentTunings } from './data/tunings.js';
 import { UI_TEXTS } from './data/concepts.js';
 
 const isStandalone = () =>
@@ -223,7 +223,7 @@ export function renderSettings(view, params, nav) {
             label: 'Afinación por defecto',
             onClick: () => openTuningPicker({
               title: 'Afinación por defecto',
-              allowed: TUNINGS,
+              allowed: instrumentTunings(s.instrument),
               value: s.defaultTuning,
               onSelect: set('defaultTuning'),
             }),

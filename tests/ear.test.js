@@ -14,7 +14,7 @@ import { PLANNED_EXERCISES, LEVEL_IDS, getModule, isAvailable } from '../js/data
 import { getChord, chordsForLevel, chordMidis, chordTones } from '../js/data/chords.js';
 import { TUNINGS } from '../js/data/tunings.js';
 import { INTERVALS, CHORD_FORMULAS, SCALE_FORMULAS, mod12 } from '../js/core/theory.js';
-import { midiAt, STANDARD_TUNING, shapeNotes } from '../js/core/fretboard-model.js';
+import { midiAt, STANDARD_TUNING, shapeNotes, resolveStrings } from '../js/core/fretboard-model.js';
 import { LETTER_PC } from '../js/core/notation.js';
 import { createRng } from '../js/core/random.js';
 import { getConcept, EXERCISE_TEXTS } from '../js/data/concepts.js';
@@ -268,14 +268,17 @@ test('¿Qué intervalo es?: corrección y «¿Por qué?» con los semitonos de l
 /* ===== Encuentra la nota ===== */
 
 test('Encuentra la nota: cuerdas, trastes y notas de cada nivel, en las 7 afinaciones', () => {
-  assert.deepEqual(FIND_LEVELS.basico.strings, [6, 5]);
+  // Básico: la 6ª y la 5ª en la guitarra (las dos más graves); el resto, todas.
+  assert.deepEqual(resolveStrings(FIND_LEVELS.basico.strings, STANDARD_TUNING), [6, 5]);
+  assert.deepEqual(resolveStrings(FIND_LEVELS.avanzado.strings, STANDARD_TUNING), [6, 5, 4, 3, 2, 1]);
   assert.deepEqual(LEVEL_IDS.map((l) => FIND_LEVELS[l].seconds), [30, 20, 15]);
   assert.deepEqual(LEVEL_IDS.map((l) => FIND_LEVELS[l].hint), [true, true, false]);
   for (const t of TUNINGS) {
     for (const level of LEVEL_IDS) {
       const params = FIND_LEVELS[level];
+      const strings = resolveStrings(params.strings, t.midi);
       for (const c of findCandidates(params, t.midi)) {
-        assert.ok(params.strings.includes(c.string));
+        assert.ok(strings.includes(c.string));
         assert.ok(c.fret >= params.fromFret && c.fret <= params.toFret);
         assert.equal(c.midi, midiAt(c.string, c.fret, t.midi));
         if (params.naturalsOnly) assert.ok(NATURALS.includes(mod12(c.midi)));
@@ -291,7 +294,7 @@ test('Encuentra la nota: cuerdas, trastes y notas de cada nivel, en las 7 afinac
         for (const p of item.positions) assert.equal(midiAt(p.string, p.fret, t.midi), item.midi);
         assert.deepEqual(findTheNote.itemSound(item).events.map((e) => e.midi), [item.midi]);
         if (params.hint) {
-          assert.ok(params.strings.includes(item.string));
+          assert.ok(strings.includes(item.string));
           const hinted = item.markers.filter((m) => m.color === 'amber');
           assert.equal(hinted.length, 1);
           assert.equal(hinted[0].string, item.string);

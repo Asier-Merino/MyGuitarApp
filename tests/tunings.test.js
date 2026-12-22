@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TUNINGS, TUNING_GROUPS, TUNING_IDS, getTuning, tuningNameText, allowedTunings, STANDARD,
+  INSTRUMENT_IDS, AVAILABLE_INSTRUMENTS, instrumentTunings, standardTuningOf,
 } from '../js/data/tunings.js';
 import {
-  STANDARD_TUNING, STRINGS, isValidTuning, pcAt, midiAt, tuningChanges, formatTuningChanges,
+  STANDARD_TUNING, STRINGS, stringCount, isValidTuning, pcAt, midiAt, tuningChanges, formatTuningChanges,
   toneAmount, toneAmountText, shiftInTones,
 } from '../js/core/fretboard-model.js';
 import { noteName } from '../js/core/notation.js';
@@ -139,4 +140,22 @@ test('afinaciones admitidas por un ejercicio (7.6)', () => {
   assert.deepEqual(allowedTunings('standard').map((x) => x.id), ['standard']);
   assert.equal(allowedTunings('any').length, 7);
   assert.deepEqual(allowedTunings(['open-g', 'standard']).map((x) => x.id), ['standard', 'open-g']);
+});
+
+test('instrumento de cada afinación (Fase 5.5): las 7 son de guitarra, con 6 cuerdas', () => {
+  assert.deepEqual(INSTRUMENT_IDS, ['guitar', 'bass']);
+  for (const t of TUNINGS) {
+    assert.equal(t.instrument, 'guitar', t.id);
+    assert.equal(stringCount(t.midi), 6, t.id);
+  }
+  // Solo se puede elegir un instrumento que ya tiene afinaciones: de momento, la guitarra.
+  assert.deepEqual(AVAILABLE_INSTRUMENTS, ['guitar']);
+  assert.equal(instrumentTunings('guitar').length, 7);
+  assert.deepEqual(instrumentTunings('bass'), []);
+  assert.equal(standardTuningOf('guitar'), STANDARD);
+  assert.equal(standardTuningOf('bass'), null);
+  // Las afinaciones que admite un ejercicio son las de su instrumento.
+  assert.equal(allowedTunings('any', 'guitar').length, 7);
+  assert.deepEqual(allowedTunings('any', 'bass'), []);
+  assert.deepEqual(allowedTunings('standard', 'bass'), []);
 });

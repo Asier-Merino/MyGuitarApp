@@ -2,9 +2,10 @@
 // pantalla, metrónomo con subida automática de tempo (+4 BPM cada vuelta en Básico y cada 2
 // en el resto; "Bajar" resta 8 y la detiene), duración elegible y récord de tempo máximo por
 // variante y nivel. Lo juega engine/warmup-runner.js. Admite cualquier afinación: los trastes
-// no cambian, y la tablatura nombra las cuerdas según la afinación.
+// no cambian, las cuerdas que se recorren salen de la afinación y la tablatura las nombra
+// según la afinación.
 
-import { WARMUP_LEVELS, WARMUP_VARIANTS, WARMUP_POSITIONS, warmupLap, warmupOutward, warmupRecordKey, RAMP_STEP } from '../../core/warmup.js';
+import { WARMUP_LEVELS, WARMUP_VARIANTS, WARMUP_POSITIONS, warmupLap, warmupOutward, warmupRecordKey, lapBeats, RAMP_STEP } from '../../core/warmup.js';
 import { tabFromNotes } from '../../core/tab.js';
 import { EXERCISE_TEXTS } from '../../data/concepts.js';
 
@@ -29,8 +30,8 @@ export const POSITION_OPTION = Object.freeze({
 export const noteDur = (notesPerBeat) => 2 / notesPerBeat;
 
 /** Tablatura de una vuelta (o solo de la ida, para escucharla en la preparación). */
-export function warmupTab({ variant, position, notesPerBeat, outwardOnly = false }) {
-  const notes = outwardOnly ? warmupOutward(variant, position) : warmupLap(variant, position);
+export function warmupTab({ variant, position, notesPerBeat, tuning, outwardOnly = false }) {
+  const notes = outwardOnly ? warmupOutward(variant, position, tuning) : warmupLap(variant, position, tuning);
   return tabFromNotes(notes.map(({ string, fret }) => ({ string, fret, dur: noteDur(notesPerBeat) })));
 }
 
@@ -51,7 +52,7 @@ export const chromaticWarmup = Object.freeze({
   levels: WARMUP_LEVELS,
   statKeys: () => [],
   /** Plan de la ronda: variante, posición, tablatura de una vuelta y tempo inicial. */
-  generate(params, rng, { options = {}, level = 'basico' }) {
+  generate(params, rng, { options = {}, level = 'basico', tuning }) {
     const variant = params.variants.includes(options.variant) ? options.variant : params.variants[0];
     const position = Number(options.position) || WARMUP_POSITIONS[0];
     return {
@@ -62,7 +63,8 @@ export const chromaticWarmup = Object.freeze({
       startBpm: params.startBpm,
       rampEveryLaps: params.rampEveryLaps,
       rampStep: RAMP_STEP,
-      tab: warmupTab({ variant, position, notesPerBeat: params.notesPerBeat }),
+      lapBeats: lapBeats(variant, params.notesPerBeat, tuning),
+      tab: warmupTab({ variant, position, notesPerBeat: params.notesPerBeat, tuning }),
     };
   },
   speech: () => '',
