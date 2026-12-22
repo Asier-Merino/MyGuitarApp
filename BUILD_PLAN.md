@@ -834,7 +834,7 @@ En todos los ejercicios de Práctica con acordes ("Cambios de acordes", "Rasgueo
   - **Récords**: contrarreloj, cambios en un minuto por pareja de acordes, "Rellena el mástil" por cuerda y tempo máximo en escalas y calentamiento.
   - **Acerca de**: nombre de la app, versión y autor (el usuario de GitHub del propietario del repositorio, sacado de la configuración de git o del remoto).
 - **Sin logros** (la propuesta P8 está rechazada, sección 12).
-- **Registro de sesiones** (desde la Fase 1B, para que Perfil tenga datos desde el principio): cada ronda guarda fecha, ejercicio, nivel, afinación, duración y resultado, y los récords se actualizan al terminarla.
+- **Registro de sesiones** (desde la Fase 1B, para que Perfil tenga datos desde el principio): cada ronda guarda fecha, ejercicio, nivel, afinación, duración y resultado (y, desde la Fase 5.5, el instrumento), y los récords se actualizan al terminarla.
 
 #### 6.6.14 Ajustes
 Ver 6.5.
@@ -1038,6 +1038,7 @@ Todos los ejercicios se registran en `exercise-registry.js` con esta forma:
   howTo: '...',                 // "Cómo se juega" en el panel "?" (6.8)
   concepts: ['note-names'],     // ids de concepts.js, al menos uno
   tunings: 'standard',          // 'standard' | 'any' | lista de ids de afinación (7.6)
+  instruments: ['guitar'],      // desde la Fase 5.5: ['guitar'] (por defecto) o ['guitar', 'bass']
   levels: { basico: {...}, intermedio: {...}, avanzado: {...} },  // parámetros por nivel
   roundLength: 10,              // preguntas por ronda (Teoría) o duración (Práctica)
   generate(levelParams, rng, stats) { ... },   // devuelve una pregunta o consigna
@@ -1378,6 +1379,39 @@ Un puzle: una cuerda vacía del 0 al 12 que hay que completar.
 
 **Hecho cuando**: los tests pasan y todos los ejercicios funcionan en los 3 niveles.
 
+### Fase 5.5 — Cimientos multiinstrumento
+Objetivo: que el número de cuerdas y el instrumento dejen de estar fijados en el código, para poder añadir un **modo bajo (4 cuerdas)** después de la v1.0 (`docs/FUTURAS_UPDATES.md`). **Para el usuario no cambia nada visible**: la app sigue funcionando exactamente igual.
+
+**Alcance**: solo habrá instrumentos de **6 cuerdas (guitarra) y 4 cuerdas (bajo)**; no habrá bajo de 5 ni guitarra de 7. El número de cuerdas se lee de la afinación (no se escriben casos especiales para 4 y 6), pero solo hace falta **probar y ajustar el diseño para 4 y 6 cuerdas**.
+
+**Auditoría** (lo primero, antes de cambiar nada)
+- [ ] Revisar el código de las Fases 0 a 5 y **listar al usuario** dónde se da por hecho que hay 6 cuerdas o que el instrumento es una guitarra. Por ejemplo:
+  - modelo del mástil, `ui/fretboard.js` y `ui/tab.js`;
+  - datos y tests de afinaciones;
+  - ejercicios que recorren "las 6 cuerdas" (guía de ritmo de 6 círculos, "Nota por todas las cuerdas", Unísonos, Octavas, Rellena el mástil…);
+  - reglas fijadas a mano que dependan de la cuerda Si (paso Sol–Si) en lugar de calcularse por MIDI;
+  - almacenamiento y estadísticas.
+- [ ] Indicar qué es **genérico** (debe funcionar con cualquier número de cuerdas) y qué es **propio de guitarra** (puede quedarse así: diagramas de acordes, CAGED, rasgueo, slide), también ejercicio a ejercicio dentro de los módulos compartidos. Esperar la confirmación del usuario si la auditoría encuentra algo grande o dudoso.
+
+**Cambios**
+- [ ] **Afinaciones**: cada afinación declara su `instrument` (`'guitar'` o `'bass'`). El número de cuerdas sale de la longitud de `openMidi`. Las 7 afinaciones actuales son `'guitar'`.
+- [ ] **Número de cuerdas como parámetro** en el modelo del mástil, `ui/fretboard.js` y `ui/tab.js`: numeración 1 a N (1 = la más aguda), dibujo y zonas táctiles para N cuerdas, y tablatura con N líneas.
+- [ ] **Ejercicios genéricos** (notas, intervalos, escalas, oído, calentamiento): usan el número de cuerdas de la afinación en vez de 6. Las reglas como las octavas, los unísonos o el paso Sol–Si se **calculan por MIDI**, nunca con trastes fijados a mano.
+- [ ] **Instrumento en los datos**:
+  - Ajuste interno `instrument` con valor `'guitar'` (sin interfaz todavía).
+  - Cada módulo y cada ejercicio declara `instruments` (por defecto `['guitar']`, 7.1). Los módulos genéricos declaran ya `['guitar', 'bass']`: Notas del mástil, Escala y tonalidad, Oído, Calentamiento y Metrónomo.
+  - **Dentro de esos módulos, cada ejercicio declara lo suyo**: los que usan acordes o formas propias de la guitarra (por ejemplo, "Octavas", "Paseo de octavas", "¿Mayor o menor?", "Imita el acorde", "Progresión de la tonalidad" o "Escala con metrónomo", con su posición de 6 cuerdas) se quedan en `['guitar']`. La lista exacta sale de la auditoría.
+  - Cada registro de sesión guarda también `instrument`.
+  - Si hace falta cambiar el formato guardado, subir `schemaVersion` con su migración, y que los datos actuales se lean bien.
+- [ ] **Sin cambios visibles**: no se añade ninguna pantalla ni ajuste de instrumento todavía.
+
+**Tests**
+- [ ] Un **bajo de prueba** solo en los tests (no aparece en la app): 4 cuerdas, Mi La Re Sol, MIDI `28 33 38 43`. Comprobar con él que el modelo del mástil da las notas correctas en las 4 cuerdas, que las octavas y unísonos se calculan bien y que la tablatura se dibuja con 4 líneas.
+- [ ] Todos los tests actuales siguen en verde.
+- [ ] Versión visible **0.5.5** y etiqueta de git **`v0.5.5`** (10).
+
+**Hecho cuando**: los tests pasan (también los del bajo de prueba), la auditoría está resuelta, las capturas de las pantallas principales no muestran ningún cambio respecto a la Fase 5 y la app funciona igual en el iPhone.
+
 ### Fase 6 — Módulo Blues y slide: el blues
 El módulo es "Blues y slide"; esta fase construye la parte de blues y el slide llega en la Fase 7.
 
@@ -1510,7 +1544,7 @@ El módulo es "Blues y slide"; esta fase construye la parte de blues y el slide 
   - que la consola no tiene errores.
   - La prueba en un Android real se hará antes de publicar la v1.0 (`docs/FUTURAS_UPDATES.md`).
 - **Despliegue**: cada push a `main` actualiza GitHub Pages. Incrementar `CACHE_VERSION` en `sw.js` en cada push que cambie archivos de la app.
-- **Versión visible** en Ajustes y en Perfil → Acerca de, para comprobar en el iPhone qué versión está cargada: `0.N.x` = fase N. La Fase 1A es `0.1.0` y la 1B `0.1.1`; desde la Fase 2, cada fase empieza en `0.N.0`. Al terminar la Fase 9: **`1.0.0`**.
+- **Versión visible** en Ajustes y en Perfil → Acerca de, para comprobar en el iPhone qué versión está cargada: `0.N.x` = fase N. La Fase 1A es `0.1.0` y la 1B `0.1.1`; desde la Fase 2, cada fase empieza en `0.N.0`, salvo la Fase 5.5, que es `0.5.5`. Al terminar la Fase 9: **`1.0.0`**.
 - **Etiquetas de versión**: al terminar **cada fase**, Claude Code crea una etiqueta de git con la versión de esa fase (`v` + la versión visible, por ejemplo `v0.2.0`) sobre el commit final de la fase y la sube (`git push origin <etiqueta>`). Así se puede volver a cualquier fase anterior si algo sale mal.
 
 | Etiqueta | Fase | Commit |
@@ -1579,3 +1613,4 @@ Propuestas de mejora. Las pendientes se preguntan al usuario al llegar a su fase
 - **Ajustes:** «Horizontal» sin abreviar.
 
 Versión 0.5.2. | El usuario eligió arreglar todo menos las zonas táctiles de 40 px (selectores de Ajustes y de la Consulta) y pidió que se buscara la forma correcta de tocar Si°. |
+| 2026-12-22 | Plan | Integrado `CAMBIOS.md` (cimientos multiinstrumento): nueva **Fase 5.5 — Cimientos multiinstrumento** entre la 5 y la 6 (auditoría de lo que da por hecho 6 cuerdas o guitarra; `instrument` en cada afinación; número de cuerdas como parámetro en el modelo del mástil, `ui/fretboard.js` y `ui/tab.js`; reglas calculadas por MIDI; ajuste interno `instrument`; `instruments` en módulos y ejercicios; instrumento en el registro de sesiones; bajo de prueba solo en los tests; sin cambios visibles), versión `0.5.5` (10); campo `instruments` en la interfaz de ejercicios (7.1) y en el registro de sesiones (6.6.13). Regla nueva en las Convenciones de CLAUDE.md. **Modo bajo** (Fases B1 y B2, con 4 afinaciones de bajo) añadido a `docs/FUTURAS_UPDATES.md`, fuera del plan. | El usuario aprobó el modo bajo para después de la v1.0. Elegido: versión `v0.5.5`; en los módulos compartidos, cada ejercicio declara su instrumento (los que usan acordes o formas de guitarra se quedan en `['guitar']`). |

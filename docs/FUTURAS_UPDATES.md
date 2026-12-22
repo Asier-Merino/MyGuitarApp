@@ -61,6 +61,36 @@
   - Si un patrón necesita marcar golpes apagados o acentos, se añade ese símbolo al dibujo del patrón y su concepto al glosario.
 - **Más licks (C12)**: licks nuevos en la **caja 2** de la pentatónica y más variedad por estilo, con las mismas reglas que 1.2 y 1.3.
 
+## Modo bajo (4 cuerdas) — después de la v1.0
+
+Se apoya en los cimientos de la Fase 5.5. Conviene que un bajista revise el contenido de bajo, igual que el usuario revisa el de guitarra.
+
+### Fase B1 — Bajo (beta)
+- **Bienvenida** la primera vez que se abre la app: "¿Qué tocas? Guitarra / Bajo". Quien ya tenga datos guardados entra como guitarra sin ver la bienvenida.
+- **Ajustes**: el instrumento como **tarjeta destacada arriba del todo**.
+- **Inicio**: etiqueta pequeña bajo el logo con el instrumento activo ("Guitarra" o "Bajo"), que lleva al ajuste.
+- **Secciones**: según el instrumento, se muestran los módulos compartidos más los propios; los que no aplican se ocultan.
+- **Afinaciones de bajo** (4 cuerdas, de la 4ª a la 1ª), con sus tests:
+
+| id | Nombre | Cuerdas | MIDI |
+|---|---|---|---|
+| `bass-standard` | Mi estándar | Mi La Re Sol · E A D G | 28 33 38 43 |
+| `bass-half-down` | Medio tono abajo | Mi♭ La♭ Re♭ Sol♭ · E♭ A♭ D♭ G♭ | 27 32 37 42 |
+| `bass-drop-d` | Drop D | Re La Re Sol · D A D G | 26 33 38 43 |
+| `bass-d-standard` | Re estándar | Re Sol Do Fa · D G C F | 26 31 36 41 |
+
+- **Sonido de bajo**: síntesis ajustada al registro grave (más cuerpo y más duración).
+- **Módulos compartidos funcionando en bajo**: Notas del mástil, Escala y tonalidad, Oído, Calentamiento (con la variante de digitación habitual en el bajo para las posiciones graves), Metrónomo y Glosario (con conceptos propios del bajo).
+- **Progreso separado por instrumento** en Perfil.
+- Los módulos propios del bajo aparecen como "Próximamente".
+
+### Fase B2 — Módulos propios del bajo
+- **Arpegios**: notas de las tríadas y de los acordes de séptima, y sus formas en 4 cuerdas (sustituye a Acordes y rasgueo).
+- **Líneas de bajo**: fundamental, fundamental–quinta, octavas, notas de paso y *walking bass* sencillo.
+- **Groove y ritmo**: subdivisiones, apagado de cuerdas y patrones con metrónomo o batería.
+- **Blues para bajo**: líneas *boogie* y *walking* sobre el 12 compases, con una base de batería y acordes sin bajo para tocar encima.
+- Tablatura de 4 líneas en todos ellos.
+
 ## Ideas sin decidir
 Ideas comentadas pero no elegidas por ahora. Se pueden recuperar más adelante:
 - Bucle en licks y escalas (F3).
