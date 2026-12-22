@@ -34,7 +34,8 @@
 - Un único botón ámbar (acción principal) por pantalla. El resto, botones grises con el mismo efecto físico.
 - Toda pantalla interior lleva la cabecera ← título ?. La app instalada no tiene botón de atrás del navegador.
 - Comprueba cada pantalla nueva en los dos temas y en las dos orientaciones del mástil.
-- Al terminar cada fase, guarda capturas de las pantallas nuevas (tamaño móvil, tema oscuro y claro) en `docs/capturas/fase-N/` y dile al usuario dónde están para que las revise. Esa carpeta no se incluye en la caché del service worker.
+- Al terminar cada fase, guarda unas **10–15 capturas clave** de las pantallas nuevas o cambiadas (tamaño móvil, tema oscuro y claro) en `docs/capturas/fase-N/` y dile al usuario dónde están. No hace falta capturar todas las pantallas ni todas las combinaciones: el usuario prueba los cambios directamente en el iPhone. Esa carpeta no se incluye en la caché del service worker.
+- Solo cuando un cambio **no debe verse** (cimientos, reorganizaciones de código), compara capturas píxel a píxel con la versión anterior, con el mismo azar y la misma fecha, usando un juego reducido de pantallas representativas (unas 60), no todas.
 
 ## Comandos
 - Servidor local: `npx serve .` o `python3 -m http.server 8000`
